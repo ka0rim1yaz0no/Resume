@@ -14,6 +14,7 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const trailRef = useRef<SVGSVGElement>(null)
   const ribbonRef = useRef<SVGPathElement>(null)
+  const glowRef = useRef<SVGPathElement>(null)
   const glintRef = useRef<SVGPathElement>(null)
   const pulseRef = useRef<HTMLSpanElement>(null)
   const rippleRef = useRef<HTMLSpanElement>(null)
@@ -22,11 +23,12 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
     const halo = ref.current
     const trail = trailRef.current
     const ribbon = ribbonRef.current
+    const glow = glowRef.current
     const glint = glintRef.current
     const pulse = pulseRef.current
     const ripple = rippleRef.current
     const root = halo?.parentElement
-    if (!enabled || !halo || !trail || !ribbon || !glint || !pulse || !ripple || !root) return
+    if (!enabled || !halo || !trail || !ribbon || !glow || !glint || !pulse || !ripple || !root) return
 
     let x = 0, y = 0, targetX = 0, targetY = 0
     const samples: TrailSample[] = []
@@ -37,8 +39,12 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
     let pulseAnimation: Animation | null = null
     let rippleAnimation: Animation | null = null
     let modelPress: { x: number; y: number; draggable: boolean; lastPulse: number } | null = null
+    let paintedPosition = '', paintedOpacity = '', paintedRibbon = '', paintedGlint = ''
 
-    const paint = () => { halo.style.transform = `translate3d(${x}px, ${y}px, 0)` }
+    const paint = () => {
+      const position = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
+      if (position !== paintedPosition) { halo.style.transform = position; paintedPosition = position }
+    }
     const playPulse = () => {
       pulseAnimation?.cancel()
       pulseAnimation = pulse.animate?.([
@@ -76,8 +82,12 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
       const strength = Math.min(1, Math.max(0, (length - 2) / (dragging ? 36 : 42)))
       if (strength > 0) {
         const paths = ribbonPaths(points, length)
-        ribbon.setAttribute('d', paths.ribbon)
-        glint.setAttribute('d', paths.glint)
+        if (paths.ribbon !== paintedRibbon) { ribbon.setAttribute('d', paths.ribbon); paintedRibbon = paths.ribbon }
+        if (paths.glint !== paintedGlint) {
+          glow.setAttribute('d', paths.glint)
+          glint.setAttribute('d', paths.glint)
+          paintedGlint = paths.glint
+        }
       }
       // Let the ribbon fade as the most recent movement ages out.
       const targetOpacity = strength * (dragging ? .9 : .78)
@@ -85,11 +95,13 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
       trailOpacity += (targetOpacity - trailOpacity) * opacityEase
       const trailVisible = strength > 0 || trailOpacity > .008
       if (trailVisible) {
-        trail.style.opacity = String(trailOpacity)
+        const opacity = trailOpacity.toFixed(3)
+        if (opacity !== paintedOpacity) { trail.style.opacity = opacity; paintedOpacity = opacity }
         if (!halo.dataset.moving) halo.dataset.moving = 'true'
       } else if (halo.dataset.moving) {
         trailOpacity = 0
         trail.style.opacity = '0'
+        paintedOpacity = '0'
         delete halo.dataset.moving
       }
 
@@ -113,6 +125,7 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
       samples.length = 0
       trailOpacity = 0
       trail.style.opacity = '0'
+      paintedOpacity = '0'
       pulseAnimation?.cancel()
       pulseAnimation = null
       rippleAnimation?.cancel()
@@ -186,6 +199,7 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
   return enabled ? <>
     <div ref={ref} className="silk-cursor" aria-hidden="true">
       <svg ref={trailRef} className="silk-cursor-trail" width={trailSize} height={trailSize} viewBox={`${-trailRadius} ${-trailRadius} ${trailSize} ${trailSize}`} focusable="false">
+        <path ref={glowRef} fill="none" stroke="#d99aff" strokeWidth="6" strokeOpacity=".2" strokeLinecap="round" />
         <path ref={ribbonRef} fill="#ce9bf8" stroke="#241033" strokeOpacity=".85" strokeWidth="1.45" strokeLinejoin="round" />
         <path ref={glintRef} fill="none" stroke="#f6daff" strokeWidth="1.05" strokeLinecap="round" pathLength="1" strokeDasharray=".78 1" />
       </svg>

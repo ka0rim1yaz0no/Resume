@@ -4,6 +4,7 @@ type TrailPoint = Point & { distance: number }
 
 const maxLength = 92
 const lifetime = 154
+const pointSpacing = 4
 export const trailRadius = maxLength + 8
 
 export function traceTrail(samples: TrailSample[], head: TrailSample) {
@@ -24,7 +25,10 @@ export function traceTrail(samples: TrailSample[], head: TrailSample) {
     // Interpolate the final point so the tail retracts between samples.
     const fraction = Math.min(1, (maxLength - length) / segment, (from.time - cutoff) / (from.time - to.time))
     length += segment * fraction
-    points.push({ x: from.x - head.x + dx * fraction, y: from.y - head.y + dy * fraction, distance: length })
+    // Bound the SVG work on high-refresh displays without shortening the tail.
+    if (length - points[points.length - 1].distance >= pointSpacing || fraction < 1 || i === 0) {
+      points.push({ x: from.x - head.x + dx * fraction, y: from.y - head.y + dy * fraction, distance: length })
+    }
   }
 
   return { points, length }
@@ -44,6 +48,7 @@ function curveThrough(points: Point[], start: 'M' | 'L' = 'M') {
 }
 
 export function ribbonPaths(points: TrailPoint[], length: number) {
+  if (length <= 0 || points.length < 2) return { ribbon: '', glint: '' }
   const left: Point[] = []
   const right: Point[] = []
   const width = Math.min(1, length / 28)

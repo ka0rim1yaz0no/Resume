@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3, type Matrix4 } from 'three'
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type Matrix4 } from 'three'
 import { cameraRetreat, createSceneFramer } from '../three/cameraFraming'
 import { skillFrameBounds } from '../three/skillFraming'
 
@@ -15,6 +15,20 @@ function expectInside(camera: PerspectiveCamera, box: Box3, world?: Matrix4) {
 }
 
 describe('Full model framing', () => {
+  it('updates moving parts before fitting when the framing pass owns world updates', () => {
+    const scene = new Scene(), part = new Mesh(new BoxGeometry(3.7, 2.8, 1.5), new MeshBasicMaterial())
+    scene.matrixWorldAutoUpdate = false
+    scene.add(part)
+    const fit = createSceneFramer(), camera = new PerspectiveCamera(35, 0.9, 0.1, 40)
+    for (const x of [0, 3, -4, 1]) {
+      part.position.x = x; part.rotation.y = x * 0.4
+      camera.position.set(0, 0.18, 6.9); camera.lookAt(0, 0, 0)
+      fit(scene, camera, 0.9, 1 / 60)
+      expect(new Vector3().setFromMatrixPosition(part.matrixWorld).x).toBe(x)
+      expectInside(camera, part.geometry.boundingBox!, part.matrixWorld)
+    }
+    part.geometry.dispose(); part.material.dispose()
+  })
   it('holds one camera frame while skill solids dissolve, change identity, and return', () => {
     const react = new Mesh(new BoxGeometry(3.6, 3.4, 0.8), new MeshBasicMaterial())
     const token = new Mesh(new BoxGeometry(3.36, 3.36, 0.85), new MeshBasicMaterial())

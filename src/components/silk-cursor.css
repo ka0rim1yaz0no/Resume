@@ -10,6 +10,9 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms ease-out;
+  contain: layout style;
+  isolation: isolate;
+  will-change: transform;
 }
 .silk-cursor[data-visible=true] { opacity: 1; }
 .silk-cursor::before {
@@ -47,7 +50,6 @@
   left: 50%;
   transform: translate(-50%, -50%);
   opacity: 0;
-  filter: drop-shadow(0 0 3px #d99aff8c);
   will-change: opacity;
 }
 .silk-cursor-pulse {

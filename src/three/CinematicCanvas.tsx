@@ -26,7 +26,6 @@ import { skillFrameBounds } from './skillFraming'
 import { EducationIdentities, type EducationScore } from './EducationIdentities'
 import { educationChapter, educationEntryProgress, schoolSurfaceIndex } from './educationChoreography'
 import { assemblyTurn, bindSculptureAssembly, magneticShake, openingCompanion, openingDock, openingPhase } from './sculptureAssembly'
-import { followScroll } from './motionRail'
 import { createRenderBudget } from './renderBudget'
 import { bindProjectAssembly, projectPresence } from './projectAssembly'
 import { bindProjectHighlight } from './projectHighlight'
@@ -336,10 +335,13 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
   const targets = useMemo<SurfaceTargets>(() => Object.assign(new Map(), { pointCount: mobile ? 1400 : 3600 }), [mobile])
   const markLoaded = useCallback((id: ModelId) => setLoaded(previous => new Set(previous).add(id)), [])
   useEffect(() => {
+    const automaticWorldUpdates = scene.matrixWorldAutoUpdate
+    // The framing pass updates the complete graph before drawing it.
+    scene.matrixWorldAutoUpdate = false
     scene.environment = environment; scene.environmentIntensity = studioLighting.environment
     gl.domElement.dataset.assetProfile = 'optimized'
     gl.domElement.dataset.studioFinish = 'satin-amethyst-silver'
-    return () => { scene.environment = null }
+    return () => { scene.environment = null; scene.matrixWorldAutoUpdate = automaticWorldUpdates }
   }, [scene, environment, mobile, gl])
   useEffect(() => {
     if (!loaded.has(model) || !loaded.has('react-js')) return
@@ -404,7 +406,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
   const nodes = useMemo(() => ({ hero: anchors.hero.parentElement?.querySelector<HTMLElement>('.model-explorer'), project: anchors.project.parentElement, companies: [...(anchors.experience.parentElement?.querySelectorAll<HTMLElement>('[data-organization-explorer]') || [])], schools: [...(anchors.education.parentElement?.querySelectorAll<HTMLElement>('[data-school-explorer]') || [])] }), [anchors])
   const diagnostics = useRef({ frames: 0, next: 0, started: 0 })
   const renderBudget = useMemo(() => createRenderBudget(mobile), [mobile])
-  const rail = useRef<number | null>(null)
+  const previousScroll = useRef<number | null>(null)
   const lastInput = useRef(0)
   useEffect(() => {
     const generator = new PMREMGenerator(gl)
@@ -414,6 +416,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const canvas = gl.domElement
     canvas.setAttribute('aria-hidden', 'true')
     canvas.dataset.scrollZoom = 'off'
+    canvas.dataset.scrollSync = 'page'
     canvas.dataset.pixelRatioCap = mobile ? '1' : '1.2'
     canvas.addEventListener('webglcontextlost', onError)
     // A short render burst lets the resized canvas and the browser's new
@@ -421,7 +424,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const wake = () => {
       lastInput.current = performance.now()
       canvas.dataset.renderState = 'active'
-      invalidate(3)
+      // Coalesce high-frequency mouse and wheel input into one pending frame.
+      invalidate()
     }
     const wakeFromPointer = (event: PointerEvent) => {
       if (event.target instanceof Element && event.target.closest('.model-explorer, .company-explorer, .school-explorer, .model-controls, .model-selector, .skill-buttons, .project-part-picker, .project-model-toggle')) wake()
@@ -460,10 +464,10 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const header = window.innerWidth <= 650 ? 76 : window.innerWidth <= 980 ? 84 : 100
     const height = window.innerHeight
     const scroll = window.scrollY
-    const lastScroll = rail.current
-    // Native phone scrolling and the WebGL viewport share the same position.
-    rail.current = followScroll(lastScroll, scroll, rawDelta, height, motion && running && !mobile)
-    const sceneScroll = rail.current
+    const lastScroll = previousScroll.current
+    // Lenis already eases desktop input; use that same page position in 3D.
+    const sceneScroll = scroll
+    previousScroll.current = scroll
     // Sticky thresholds only change with layout. Idle rotation does not need
     // repeated style/offset walks; scroll only refreshes the screen rectangles.
     if (dirty.current || !thresholds.current) thresholds.current = {
@@ -512,9 +516,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const rect = inContent ? score.content.viewport : introRect
     score.educationEntryProgress = settledEducation ? educationEntryProgress(rect, header, height) : 1
     score.opening = opening
-    score.heroScroll = openingActive ? 0 : MathUtils.clamp((sceneScroll - scroll - heroSection.top) / Math.max(1, heroSection.height), 0, 1)
-    const filmDistance = Math.max(1, anchors.section.offsetHeight - window.innerHeight + header)
-    score.progress = MathUtils.clamp(Number(anchors.journey.dataset.sceneScore || 0) + (sceneScroll - scroll) / filmDistance, 0, 1)
+    score.heroScroll = openingActive ? 0 : MathUtils.clamp(-heroSection.top / Math.max(1, heroSection.height), 0, 1)
+    score.progress = MathUtils.clamp(Number(anchors.journey.dataset.sceneScore || 0), 0, 1)
     const filmWeights = modelIds.map((_, index) => journeyPose(score.progress, index, false).weight)
     const filmFlux = 2 * (1 - filmWeights.reduce((sum, weight) => sum + weight * weight, 0))
     const crossing = score.content.from !== score.content.to
@@ -625,8 +628,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     gl.domElement.dataset.exploration = [score.exploreYaw, score.explorePitch, score.exploreZoom].map(n => n.toFixed(3)).join(',')
     gl.domElement.dataset.viewport = [rect.left, rect.top, rect.width, rect.height].map(n => n.toFixed(1)).join(',')
     diagnostics.current.frames++
-    const canAnimate = ready && motion && running && (score.active || silkOnScreen || Math.abs(sceneScroll - scroll) > 0.1)
-    const changing = openingActive || Math.abs(sceneScroll - scroll) > 0.1 || score.skillMix < 0.999 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
+    const canAnimate = ready && motion && running && (score.active || silkOnScreen)
+    const changing = openingActive || score.skillMix < 0.999 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
     const settling = performance.now() - lastInput.current < 1000
     const state = canAnimate && (changing || settling) ? 'active' : 'idle'
     if (gl.domElement.dataset.renderState !== state) gl.domElement.dataset.renderState = state
