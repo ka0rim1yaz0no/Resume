@@ -79,7 +79,7 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
       y += remainingY * ease
       const dragging = halo.dataset.dragging === 'true'
       const { points, length } = traceTrail(samples, { x, y, time })
-      const strength = Math.min(1, Math.max(0, (length - 2) / (dragging ? 36 : 42)))
+      const strength = Math.min(1, Math.max(0, (length - 2) / (dragging ? 24 : 28)))
       if (strength > 0) {
         const paths = ribbonPaths(points, length)
         if (paths.ribbon !== paintedRibbon) { ribbon.setAttribute('d', paths.ribbon); paintedRibbon = paths.ribbon }
@@ -90,7 +90,7 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
         }
       }
       // Let the ribbon fade as the most recent movement ages out.
-      const targetOpacity = strength * (dragging ? .9 : .78)
+      const targetOpacity = strength * (dragging ? 1 : .94)
       const opacityEase = 1 - Math.exp(-delta / (targetOpacity > trailOpacity ? 18 : 72))
       trailOpacity += (targetOpacity - trailOpacity) * opacityEase
       const trailVisible = strength > 0 || trailOpacity > .008
@@ -199,9 +199,9 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
   return enabled ? <>
     <div ref={ref} className="silk-cursor" aria-hidden="true">
       <svg ref={trailRef} className="silk-cursor-trail" width={trailSize} height={trailSize} viewBox={`${-trailRadius} ${-trailRadius} ${trailSize} ${trailSize}`} focusable="false">
-        <path ref={glowRef} fill="none" stroke="#d99aff" strokeWidth="6" strokeOpacity=".2" strokeLinecap="round" />
-        <path ref={ribbonRef} fill="#ce9bf8" stroke="#241033" strokeOpacity=".85" strokeWidth="1.45" strokeLinejoin="round" />
-        <path ref={glintRef} fill="none" stroke="#f6daff" strokeWidth="1.05" strokeLinecap="round" pathLength="1" strokeDasharray=".78 1" />
+        <path ref={glowRef} fill="none" stroke="#df9aff" strokeWidth="9" strokeOpacity=".24" strokeLinecap="round" />
+        <path ref={ribbonRef} fill="#bd78f4" stroke="#1b0a2a" strokeOpacity=".94" strokeWidth="3.1" strokeLinejoin="round" />
+        <path ref={glintRef} fill="none" stroke="#fff1ff" strokeWidth="1.75" strokeLinecap="round" pathLength="1" strokeDasharray=".84 1" />
       </svg>
       <span ref={pulseRef} className="silk-cursor-pulse" />
     </div>

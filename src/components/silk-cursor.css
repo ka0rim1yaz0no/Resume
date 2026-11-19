@@ -1,6 +1,6 @@
 .silk-cursor {
-  --cursor-outline: #231034dd;
-  --cursor-glow: #ce89ff85;
+  --cursor-outline: #1b0a2af0;
+  --cursor-glow: #e3a2ff98;
   position: fixed;
   inset: 0 auto auto 0;
   z-index: 44;
@@ -19,13 +19,13 @@
   content: '';
   position: absolute;
   inset: 5px;
-  border: 1px solid #e8b9ffed;
-  border-top-color: #fff3ff;
-  border-bottom-color: #ca91efd4;
+  border: 1.25px solid #f3dcff;
+  border-top-color: #fff5ff;
+  border-bottom-color: #c476ff;
   border-radius: 50%;
-  background: radial-gradient(circle, #d59bf626, transparent 72%);
-  box-shadow: 0 0 0 1.65px var(--cursor-outline), 0 0 12px var(--cursor-glow),
-    inset 0 0 0 1px var(--cursor-outline), inset 0 0 7px #d59bf63d;
+  background: radial-gradient(circle, #2d10492b, transparent 72%);
+  box-shadow: 0 0 0 2.2px var(--cursor-outline), 0 0 14px var(--cursor-glow),
+    inset 0 0 0 1.2px var(--cursor-outline), inset 0 0 7px #d59bf63d;
   transform: rotate(-28deg) scale(var(--cursor-scale, 1));
   transition: transform 230ms var(--ease), border-color 190ms ease, box-shadow 190ms ease;
 }
@@ -33,7 +33,7 @@
 .silk-cursor[data-mode=action]::before {
   border-color: var(--accent-strong);
 }
-.silk-cursor[data-mode=model] { --cursor-scale: 1.28; --cursor-outline: #21102eed; }
+.silk-cursor[data-mode=model] { --cursor-scale: 1.28; --cursor-outline: #1b0a2afa; }
 .silk-cursor[data-mode=model]::before {
   border-top-color: var(--on-ink);
   border-right-color: var(--accent-fill);

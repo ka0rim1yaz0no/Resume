@@ -60,7 +60,7 @@ export function ribbonPaths(points: TrailPoint[], length: number) {
     const dy = after.y - before.y
     const tangent = Math.hypot(dx, dy) || 1
     const progress = point.distance / length
-    const halfWidth = width * (1 - progress) * (1.35 + 5.2 * progress)
+    const halfWidth = width * (1 - progress) * (2.1 + 6.6 * progress)
     const offsetX = -dy * halfWidth / tangent
     const offsetY = dx * halfWidth / tangent
     left.push({ x: point.x + offsetX, y: point.y + offsetY })
