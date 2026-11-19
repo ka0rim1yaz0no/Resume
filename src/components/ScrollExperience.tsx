@@ -70,15 +70,15 @@ function SceneExperience({ root, model, turn, reset, motion, running }: ScenePro
     const links = [...new Set<ModelId>([model, 'react-js'])].map(id => {
       const link = document.createElement('link')
       link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous'
-      link.href = modelUrl(id, mobile); link.fetchPriority = id === model ? 'high' : 'low'
+      link.href = modelUrl(id, true); link.fetchPriority = id === model ? 'high' : 'low'
       document.head.append(link)
       return link
     })
     return () => links.forEach(link => link.remove())
-  }, [model, mobile, supported])
+  }, [model, supported])
   const retry = async () => {
     const { useGLTF } = await import('@react-three/drei')
-    Object.keys(modelRegistry).forEach(id => useGLTF.clear(modelUrl(id as ModelId, mobile)))
+    Object.keys(modelRegistry).forEach(id => useGLTF.clear(modelUrl(id as ModelId, true)))
     setFailed(false); setAttempt(value => value + 1)
   }
   return <>

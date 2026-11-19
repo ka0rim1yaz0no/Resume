@@ -38,8 +38,8 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
       if (shapes.length) {
         const depth = 0.16
         const geometry = new ExtrudeGeometry(shapes, {
-          depth: depth / scale, steps: 1, curveSegments: 10,
-          bevelEnabled: true, bevelSegments: 3,
+          depth: depth / scale, steps: 1, curveSegments: 6,
+          bevelEnabled: true, bevelSegments: 2,
           bevelSize: (data.paths.length > 4 ? 0.006 : 0.014) / scale, bevelThickness: 0.024 / scale,
         })
         // Rotate instead of reflecting geometry, preserving face winding.
@@ -57,7 +57,7 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
       for (const sub of path.subPaths) {
         const points = sub.getPoints(12)
         const closed = sub.autoClose || points[0].distanceTo(points.at(-1)!) < 0.00001
-        const geometry = new TubeGeometry(new StrokeCurve(sub, scale, center, z + 0.07), Math.min(180, Math.max(32, points.length * 2)), (style.strokeWidth || 1) * scale / 2, 8, closed)
+        const geometry = new TubeGeometry(new StrokeCurve(sub, scale, center, z + 0.07), Math.min(112, Math.max(24, points.length)), (style.strokeWidth || 1) * scale / 2, 6, closed)
         geometry.addGroup(0, geometry.index!.count, 0)
         parts.push({ geometry, color, edge: color })
       }
@@ -75,7 +75,7 @@ export function createSkillBody() {
   shape.lineTo(half, edge); shape.quadraticCurveTo(half, half, edge, half)
   shape.lineTo(-edge, half); shape.quadraticCurveTo(-half, half, -half, edge)
   shape.lineTo(-half, -edge); shape.quadraticCurveTo(-half, -half, -edge, -half)
-  const geometry = new ExtrudeGeometry(shape, { depth: 0.22, steps: 1, curveSegments: 12, bevelEnabled: true, bevelSegments: 5, bevelSize: 0.1, bevelThickness: 0.14 })
+  const geometry = new ExtrudeGeometry(shape, { depth: 0.22, steps: 1, curveSegments: 8, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.1, bevelThickness: 0.14 })
   geometry.translate(0, 0, -0.11)
   toCreasedNormals(geometry, 0.5)
   return geometry

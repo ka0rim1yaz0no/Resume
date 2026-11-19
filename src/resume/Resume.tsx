@@ -42,7 +42,6 @@ export default function Resume() {
       <div className="container nav-inner">
         <a href="#" className="wordmark personal-wordmark" aria-label={`${profile.fullName} home`}><span className="wordmark-full-name">Vincent Layzie C.<span>Del Rosario</span></span></a>
         <nav className="header-navigation" aria-label="Main navigation">
-          {!reduced && <a className="nav-story-link" href="#journey" aria-current={active === 'journey' ? 'location' : undefined} onClick={() => setMenu(false)}><Icon name="play" />3D story</a>}
           <div id="primary-navigation" className={menu ? 'navigation is-open' : 'navigation'}>
             {[['Project', 'project'], ['Experience', 'experience'], ['Skills', 'skills'], ['About', 'about'], ['Recognition', 'credentials']].map(([label, id]) => <a href={`#${id}`} key={id} aria-current={active === id ? 'location' : undefined} onClick={() => setMenu(false)}>{label}</a>)}
             <a className="nav-contact" href="#contact" aria-current={active === 'contact' ? 'location' : undefined} onClick={() => setMenu(false)}>Contact <Icon name="arrow" /></a>

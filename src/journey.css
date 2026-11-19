@@ -1,27 +1,4 @@
-/* Keep the story within reach throughout the portfolio. */
 .header-navigation { display: flex; align-items: center; gap: clamp(12px, 2.2vw, 32px); }
-.nav-story-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--stage-border);
-  border-radius: 4px;
-  background: var(--surface-raised);
-  color: var(--on-ink);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-}
-.nav-story-link .icon { width: 14px; height: 14px; }
-.nav-story-link:hover, .nav-story-link[aria-current=location] { background: var(--accent-fill); color: var(--ink); border-color: var(--accent-fill); }
-.resume-hero .hero-actions .hero-story-link { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--ink); }
-.resume-hero .hero-actions .hero-story-link:hover { background: var(--accent-hover); }
-.resume-hero .hero-actions .hero-story-link .icon { background: #fae1ff; border-inline-start: 1px solid #7b44944d; }
-.hero-contact-link { color: var(--muted); font-size: 11px; }
 
 /* The viewer and scroll story share the three scene environments. */
 .hero-window-title { display: inline-flex; align-items: center; gap: 10px; }
@@ -84,7 +61,7 @@
   color: var(--on-ink);
 }
 .scene-environments, .scene-environment, .journey-frame > .scene-environments::after { position: absolute; inset: 0; }
-.scene-environments { z-index: -1; overflow: clip; pointer-events: none; }
+.scene-environments { z-index: -1; overflow: clip; contain: paint; pointer-events: none; }
 .journey-frame > .scene-environments::after {
   content: '';
   background: linear-gradient(90deg, #1b0d2af5 0%, #21102fe0 28%, #21102f5c 48%, transparent 66%),
@@ -258,8 +235,6 @@
 }
 @media (max-width: 650px) {
   .header-navigation { gap: 3px; }
-  .nav-story-link { font-size: 11px; padding-inline: 8px; }
-  .nav-story-link .icon { display: none; }
   .resume-hero .hero-actions { flex-wrap: wrap; }
   .model-journey { --journey-header: 76px; height: 285svh; }
   .journey-frame { padding-inline: clamp(14px, 4.5vw, 24px); }
@@ -276,7 +251,6 @@
 @media (max-width: 360px) {
   .nav-inner { gap: 6px; }
   .personal-wordmark .wordmark-full-name { font-size: 14px; }
-  .nav-story-link { padding-inline: 7px; }
   .journey-heading { gap: 8px; font-size: 11px; }
 }
 @media (max-width: 650px) and (orientation: portrait) {

@@ -1,5 +1,5 @@
 /* Shared finishing layer: quiet surfaces, legible detail, deliberate controls. */
-:root { --copy-size: 15px; --copy-leading: 1.85; }
+:root { --copy-size: 15px; --copy-leading: 1.75; }
 html { scroll-padding-block: 124px 28px; }
 h1, h2, h3 { text-wrap: balance; }
 .section-intro { font-size: var(--copy-size); line-height: 1.8; }
@@ -44,7 +44,7 @@ h1, h2, h3 { text-wrap: balance; }
 .internship-stat p span { font-size: 11px; }
 .skill-group h3 { font-size: 14px; margin-bottom: 16px; }
 .skill-buttons button { display: grid; grid-template-columns: 20px minmax(0,1fr) 10px; gap: 10px; min-height: 54px; padding: 12px; }
-.skill-buttons button .skill-name { font-size: 12px; overflow-wrap: normal; }
+.skill-buttons button .skill-name { font-size: 13px; overflow-wrap: normal; }
 .skill-icon { object-fit: contain; width: 20px; height: 20px; opacity: .84; transition: opacity 200ms; }
 .skill-buttons button:hover .skill-icon, .skill-buttons button[aria-pressed=true] .skill-icon { opacity: 1; }
 .skill-selection > span, .skill-preview > p { font-size: 12px; }

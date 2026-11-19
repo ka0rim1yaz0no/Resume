@@ -15,7 +15,7 @@ import { advanceSilkPhase, heroScrollWave, landingWave, openingSilkHandoff, open
 import { SkillToken } from './SkillToken'
 import { cloneStudioMaterial, studioPalette, studioLighting } from './studioMaterials'
 import { StudioLights } from './StudioLights'
-import { sampleSurface, surfacePointCount, type SurfaceTargets } from './surfaceCloud'
+import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
 import { frameOpeningCamera, openingViewport } from './openingLayout'
 import { advanceSkillTransition, createSkillTransition, skillDissolve } from './skillTransition'
 import { technologyIcon } from '../data/technologies'
@@ -88,9 +88,10 @@ function measureDock(element: HTMLElement, header: number, height?: number): Doc
   return { rect, arrive: Math.min(arrive, sectionArrival), leave: arrive + Math.max(100, rect.height * 0.4) }
 }
 
-function useModelAsset(id: ModelId, mobile: boolean) {
+function useModelAsset(id: ModelId) {
   const entry = modelRegistry[id]
-  const { scene } = useGLTF(modelUrl(id, mobile), false, false, loader => loader.setMeshoptDecoder(MeshoptDecoder))
+  // Optimized exports preserve the authored assembly pivots at every viewport.
+  const { scene } = useGLTF(modelUrl(id, true), false, false, loader => loader.setMeshoptDecoder(MeshoptDecoder))
   const normalized = useMemo(() => {
     const clone = scene.clone(true)
     const box = new Box3().setFromObject(clone)
@@ -98,11 +99,19 @@ function useModelAsset(id: ModelId, mobile: boolean) {
     const size = box.getSize(new Vector3())
     clone.position.sub(center)
     const materials: OwnedMaterial[] = []
+    const materialCopies = new Map<Material, Material>()
     clone.traverse(object => {
+      // Only the owned assembly pivots move, and they update their own matrices.
+      object.updateMatrix()
+      object.matrixAutoUpdate = false
       if (!(object instanceof Mesh)) return
       const copy = (source: Material) => {
+        // Laptop layers keep separate materials for part selection highlights.
+        const existing = id === 'project-laptop' ? undefined : materialCopies.get(source)
+        if (existing) return existing
         const material = cloneStudioMaterial(source, id)
         materials.push({ material, opacity: source.opacity })
+        materialCopies.set(source, material)
         return material
       }
       object.material = Array.isArray(object.material) ? object.material.map(copy) : copy(object.material)
@@ -115,9 +124,9 @@ function useModelAsset(id: ModelId, mobile: boolean) {
   return normalized
 }
 
-function ObjectRig({ id, index, score, targets, motion, compact, mobile, projectAnchor, onLoaded }: { id: ModelId; index: number; score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; mobile: boolean; projectAnchor: HTMLElement; onLoaded: (id: ModelId) => void }) {
+function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, onLoaded }: { id: ModelId; index: number; score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; projectAnchor: HTMLElement; onLoaded: (id: ModelId) => void }) {
   const entry = modelRegistry[id]
-  const normalized = useModelAsset(id, mobile)
+  const normalized = useModelAsset(id)
   const assembly = useMemo(() => bindSculptureAssembly(normalized.clone), [normalized])
   const projectAssembly = useMemo(() => bindProjectAssembly(normalized.clone), [normalized])
   const projectHighlight = useMemo(() => id === 'project-laptop' ? bindProjectHighlight(normalized.clone) : null, [id, normalized])
@@ -159,6 +168,7 @@ function ObjectRig({ id, index, score, targets, motion, compact, mobile, project
     const opening = motion ? score.opening : 0
     const heroPose = motion ? 1 - openingDock(opening) : 0
     const turn = assemblyTurn(id === 'systems-sculpture' ? opening : 0)
+    group.current.userData.frameBounds = opening === 0 && (id !== 'project-laptop' || score.projectExplosion < 0.001) ? normalized.bounds : undefined
     group.current.userData.openingFrameBounds = id === 'systems-sculpture' && opening > 0.28 ? normalized.bounds : undefined
     assembly.update(opening, compact, score.viewport.width / score.viewport.height)
     projectAssembly.update(score.projectExplosion, compact)
@@ -227,8 +237,8 @@ function ObjectRig({ id, index, score, targets, motion, compact, mobile, project
   return <group ref={group} rotation={entry.rotation}><group scale={normalized.scale}><primitive object={normalized.clone} dispose={null} /></group></group>
 }
 
-function ReactCompanion({ score, targets, motion, compact, mobile, technology, onLoaded }: { score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; mobile: boolean; technology: string; onLoaded: (id: ModelId) => void }) {
-  const normalized = useModelAsset('react-js', mobile)
+function ReactCompanion({ score, targets, motion, compact, technology, onLoaded }: { score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; technology: string; onLoaded: (id: ModelId) => void }) {
+  const normalized = useModelAsset('react-js')
   const skillBounds = useMemo(() => skillFrameBounds(normalized.bounds), [normalized])
   const root = useRef<Group>(null)
   const tile = useRef<Group>(null)
@@ -294,7 +304,7 @@ function ReactCompanion({ score, targets, motion, compact, mobile, technology, o
     }
     root.current.visible = weight > 0.001
     const skillStage = score.content.from === 'skills' || score.content.to === 'skills'
-    tile.current.userData.frameBounds = skillStage ? skillBounds : undefined
+    tile.current.userData.frameBounds = skillStage ? skillBounds : normalized.bounds
     const alternate = skillStage && transition.current.displayed !== 'React.js' ? 1 : 0
     const solid = weight * (1 - score.dissolve) * score.exitOpacity
     visibility.weight = solid * alternate
@@ -318,14 +328,14 @@ function ReactCompanion({ score, targets, motion, compact, mobile, technology, o
   </group>
 }
 
-function Ensemble({ score, model, motion, compact, mobile, warm, technology, environment, projectAnchor, onReady, onError }: { score: Score; model: ModelId; motion: boolean; compact: boolean; mobile: boolean; warm: boolean; technology: string; environment: Texture; projectAnchor: HTMLElement; onReady: (ids: Set<ModelId>) => void; onError: () => void }) {
+function Ensemble({ score, model, motion, compact, mobile, warm, identities, technology, environment, projectAnchor, onReady, onError }: { score: Score; model: ModelId; motion: boolean; compact: boolean; mobile: boolean; warm: boolean; identities: { experience: boolean; education: boolean }; technology: string; environment: Texture; projectAnchor: HTMLElement; onReady: (ids: Set<ModelId>) => void; onError: () => void }) {
   const { scene, gl, camera, invalidate } = useThree()
   const [loaded, setLoaded] = useState<Set<ModelId>>(new Set())
-  const targets = useMemo<SurfaceTargets>(() => Object.assign(new Map(), { pointCount: mobile ? 2400 : surfacePointCount }), [mobile])
+  const targets = useMemo<SurfaceTargets>(() => Object.assign(new Map(), { pointCount: mobile ? 1400 : 3600 }), [mobile])
   const markLoaded = useCallback((id: ModelId) => setLoaded(previous => new Set(previous).add(id)), [])
   useEffect(() => {
     scene.environment = environment; scene.environmentIntensity = studioLighting.environment
-    gl.domElement.dataset.assetProfile = mobile ? 'mobile' : 'desktop'
+    gl.domElement.dataset.assetProfile = 'optimized'
     gl.domElement.dataset.studioFinish = 'satin-amethyst-silver'
     return () => { scene.environment = null }
   }, [scene, environment, mobile, gl])
@@ -370,16 +380,16 @@ function Ensemble({ score, model, motion, compact, mobile, warm, technology, env
   return <>
     <PerspectiveCamera makeDefault position={[0, 0.15, 6.7]} fov={35} near={0.1} far={40} />
     <StudioLights />
-    {modelIds.map((id, index) => (warm || id === model || id === 'systems-sculpture') && <Suspense key={id} fallback={null}><ObjectRig id={id} index={index} score={score} targets={targets} motion={motion} compact={compact} mobile={mobile} projectAnchor={projectAnchor} onLoaded={markLoaded} /></Suspense>)}
-    <Suspense fallback={null}><ReactCompanion score={score} targets={targets} motion={motion} compact={compact} mobile={mobile} technology={technology} onLoaded={markLoaded} /></Suspense>
-    {warm && <ExperienceIdentities score={score} targets={targets} motion={motion} compact={compact} />}
-    {warm && <Suspense fallback={null}><EducationIdentities score={score} targets={targets} motion={motion} compact={compact} /></Suspense>}
+    {modelIds.map((id, index) => (warm || id === model || id === 'systems-sculpture') && <Suspense key={id} fallback={null}><ObjectRig id={id} index={index} score={score} targets={targets} motion={motion} compact={compact} projectAnchor={projectAnchor} onLoaded={markLoaded} /></Suspense>)}
+    <Suspense fallback={null}><ReactCompanion score={score} targets={targets} motion={motion} compact={compact} technology={technology} onLoaded={markLoaded} /></Suspense>
+    {identities.experience && <ExperienceIdentities score={score} targets={targets} motion={motion} compact={compact} />}
+    {identities.education && <Suspense fallback={null}><EducationIdentities score={score} targets={targets} motion={motion} compact={compact} /></Suspense>}
     <TravelParticles score={score} targets={targets} motion={motion} />
   </>
 }
 
 function Director({ anchors, score, model, turn, reset, motion, reduced, running, ready, mobile, pointer, onError, onRendered, children }: { anchors: Anchors; score: Score; model: ModelId; turn: number; reset: number; motion: boolean; reduced: boolean; running: boolean; ready: boolean; mobile: boolean; pointer: RefObject<{ x: number; y: number }>; onError: () => void; onRendered: () => void; children: (environment: Texture) => React.ReactNode }) {
-  const { gl, invalidate } = useThree()
+  const { gl, invalidate, setDpr } = useThree()
   const [environment, setEnvironment] = useState<Texture | null>(null)
   const dirty = useRef(true)
   const measurements = useRef<{ scroll: number; hero: DOMRect; establishing: DOMRect; journey: DOMRect; frame: DOMRect; section: DOMRect; heroSection: DOMRect; project: DOMRect; experience: DOMRect; skills: DOMRect; education: DOMRect } | null>(null)
@@ -390,10 +400,10 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
   const openingGlow = useRef({ energy: silkRest, time: 0 })
   const framedWindow = useRef<ContentRoute['to'] | 'hero' | 'journey'>('film')
   const nodes = useMemo(() => ({ hero: anchors.hero.parentElement?.querySelector<HTMLElement>('.model-explorer'), project: anchors.project.parentElement, companies: [...(anchors.experience.parentElement?.querySelectorAll<HTMLElement>('[data-organization-explorer]') || [])], schools: [...(anchors.education.parentElement?.querySelectorAll<HTMLElement>('[data-school-explorer]') || [])] }), [anchors])
-  const diagnostics = useRef({ frames: 0, next: 0 })
+  const diagnostics = useRef({ frames: 0, next: 0, started: 0 })
+  const renderBudget = useRef({ seconds: 0, frames: 0 })
   const rail = useRef<number | null>(null)
   const lastInput = useRef(0)
-  const idleFrame = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     const generator = new PMREMGenerator(gl)
     const room = new RoomEnvironment()
@@ -402,14 +412,17 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const canvas = gl.domElement
     canvas.setAttribute('aria-hidden', 'true')
     canvas.dataset.scrollZoom = 'off'
-    canvas.dataset.pixelRatioCap = mobile ? '1' : '1.35'
+    canvas.dataset.pixelRatioCap = mobile ? '1' : '1.2'
     canvas.addEventListener('webglcontextlost', onError)
     // A short render burst lets the resized canvas and the browser's new
     // layout commit before returning to a still frame in demand mode.
     const wake = () => {
       lastInput.current = performance.now()
-      if (idleFrame.current !== null) { clearTimeout(idleFrame.current); idleFrame.current = null }
+      canvas.dataset.renderState = 'active'
       invalidate(3)
+    }
+    const wakeFromPointer = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.model-explorer, .company-explorer, .school-explorer, .model-controls, .model-selector, .skill-buttons, .project-part-picker, .project-model-toggle')) wake()
     }
     const remeasure = () => { dirty.current = true; wake() }
     const observer = new ResizeObserver(remeasure)
@@ -417,16 +430,15 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     window.addEventListener('scroll', wake, { passive: true })
     window.addEventListener('resize', remeasure, { passive: true })
     window.addEventListener('model-explore', wake)
-    window.addEventListener('pointerdown', wake, { passive: true })
-    window.addEventListener('pointermove', wake, { passive: true })
+    window.addEventListener('pointerdown', wakeFromPointer, { passive: true })
+    window.addEventListener('pointermove', wakeFromPointer, { passive: true })
     window.addEventListener('keydown', wake, { passive: true })
     return () => {
       canvas.removeEventListener('webglcontextlost', onError)
       window.removeEventListener('scroll', wake); window.removeEventListener('resize', remeasure)
       window.removeEventListener('model-explore', wake)
-      window.removeEventListener('pointerdown', wake); window.removeEventListener('pointermove', wake)
+      window.removeEventListener('pointerdown', wakeFromPointer); window.removeEventListener('pointermove', wakeFromPointer)
       window.removeEventListener('keydown', wake)
-      if (idleFrame.current !== null) { clearTimeout(idleFrame.current); idleFrame.current = null }
       observer.disconnect()
       target.dispose(); generator.dispose(); room.dispose()
     }
@@ -438,11 +450,10 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
   useEffect(() => { score.elapsed = 0; invalidate() }, [score, reset, invalidate])
   useEffect(() => {
     lastInput.current = performance.now()
-    if (idleFrame.current !== null) { clearTimeout(idleFrame.current); idleFrame.current = null }
     invalidate(3)
-    return () => { if (idleFrame.current !== null) { clearTimeout(idleFrame.current); idleFrame.current = null } }
   }, [model, turn, motion, running, ready, invalidate])
   useFrame(({ clock }, rawDelta) => {
+    diagnostics.current.started = performance.now()
     const delta = Math.min(rawDelta, 0.05)
     const header = window.innerWidth <= 650 ? 76 : window.innerWidth <= 980 ? 84 : 100
     const height = window.innerHeight
@@ -612,12 +623,11 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     gl.domElement.dataset.viewport = [rect.left, rect.top, rect.width, rect.height].map(n => n.toFixed(1)).join(',')
     diagnostics.current.frames++
     if (ready && motion && running && (score.active || silkOnScreen || Math.abs(sceneScroll - scroll) > 0.1)) {
-      const changing = openingActive || Math.abs(sceneScroll - scroll) > 0.1 || score.flux > 0.001 || score.skillFlux > 0.001 || score.skillMix < 0.999 || score.organizationFlux > 0.001 || score.educationFlux > 0.001 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
-      // Phone idle breathing needs fewer GPU frames. Input and every actual
-      // transition resume the native frame rate immediately.
-      if (mobile && !changing && performance.now() - lastInput.current > 900) {
-        if (idleFrame.current === null) idleFrame.current = setTimeout(() => { idleFrame.current = null; invalidate() }, 16)
-      } else invalidate()
+      const changing = openingActive || Math.abs(sceneScroll - scroll) > 0.1 || score.skillMix < 0.999 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
+      const settling = performance.now() - lastInput.current < 1000
+      const state = changing || settling ? 'active' : 'idle'
+      if (gl.domElement.dataset.renderState !== state) gl.domElement.dataset.renderState = state
+      if (state === 'active') invalidate()
     }
   }, -3)
   useFrame(({ camera, scene, size, clock }, delta) => {
@@ -667,12 +677,29 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
       gl.setScissorTest(true)
       gl.render(scene, camera)
       onRendered()
+      const budget = renderBudget.current
+      if (motion && delta > 0 && delta < 0.12 && performance.now() - lastInput.current < 1000) {
+        budget.seconds += delta
+        budget.frames++
+        if (budget.frames >= 36) {
+          const average = budget.seconds / budget.frames
+          canvas.dataset.frameMs = (average * 1000).toFixed(1)
+          const ratio = gl.getPixelRatio()
+          const nextRatio = Math.max(mobile ? 0.75 : 0.85, ratio - 0.1)
+          if (average > 1 / 34 && nextRatio < ratio - 0.001) setDpr(nextRatio)
+          budget.seconds = 0
+          budget.frames = 0
+        }
+      }
       if (clock.elapsedTime > diagnostics.current.next) {
         diagnostics.current.next = clock.elapsedTime + 0.25
         canvas.dataset.frame = String(diagnostics.current.frames)
         canvas.dataset.cameraFit = retreat.toFixed(3)
         canvas.dataset.triangles = String(gl.info.render.triangles)
         canvas.dataset.textures = String(gl.info.memory.textures)
+        canvas.dataset.drawCalls = String(gl.info.render.calls)
+        canvas.dataset.renderMs = (performance.now() - diagnostics.current.started).toFixed(1)
+        canvas.dataset.pixelRatio = gl.getPixelRatio().toFixed(2)
       }
     } finally {
       gl.setScissorTest(false)
@@ -688,7 +715,8 @@ export default function CinematicCanvas({ root, model, turn, reset, motion, runn
   const [technology, setTechnology] = useState('React.js')
   const loadedModels = useRef<Set<ModelId>>(new Set())
   const sceneWindows = useRef<HTMLElement[]>([])
-  const [warm, setWarm] = useState(Boolean(window.location.hash && window.location.hash !== '#'))
+  const [warm, setWarm] = useState(() => !!window.location.hash && !['#', '#main'].includes(window.location.hash))
+  const [identities, setIdentities] = useState({ experience: false, education: false })
   const pointer = useRef({ x: 0, y: 0 })
   const compact = useMediaQuery('(max-width: 650px)')
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -712,7 +740,11 @@ export default function CinematicCanvas({ root, model, turn, reset, motion, runn
     collect()
     const observer = new MutationObserver(collect)
     observer.observe(root.current, { subtree: true, attributes: true, attributeFilter: ['data-technology'] })
-    const move = (event: PointerEvent) => { pointer.current.x = event.clientX / window.innerWidth * 2 - 1; pointer.current.y = -(event.clientY / window.innerHeight * 2 - 1) }
+    const move = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.model-explorer, .company-explorer, .school-explorer')) return
+      pointer.current.x = event.clientX / window.innerWidth * 2 - 1
+      pointer.current.y = -(event.clientY / window.innerHeight * 2 - 1)
+    }
     window.addEventListener('pointermove', move, { passive: true })
     return () => { observer.disconnect(); window.removeEventListener('pointermove', move) }
   }, [root])
@@ -752,10 +784,24 @@ export default function CinematicCanvas({ root, model, turn, reset, motion, runn
     return () => { observer.disconnect(); openingObserver.disconnect() }
   }, [anchors, warm, reduced, root])
   useEffect(() => () => { root.current?.querySelectorAll<HTMLElement>('[data-scene-ready]').forEach(element => { delete element.dataset.sceneReady }) }, [root])
+  useEffect(() => {
+    if (!anchors || reduced) return
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const stage = (entry.target as HTMLElement).dataset.scene as 'experience' | 'education'
+        setIdentities(previous => previous[stage] ? previous : { ...previous, [stage]: true })
+        observer.unobserve(entry.target)
+      }
+    }, { rootMargin: '700px 0px' })
+    observer.observe(anchors.experience)
+    observer.observe(anchors.education)
+    return () => observer.disconnect()
+  }, [anchors, reduced])
   return <>
-    <Canvas className="cinematic-renderer" dpr={[1, mobile ? 1 : 1.35]} frameloop="demand" gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping }}>
+    <Canvas className="cinematic-renderer" dpr={[0.85, mobile ? 1 : 1.2]} frameloop="demand" gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping }}>
       {anchors && <Director anchors={anchors} score={score} model={model} turn={turn} reset={reset} motion={motion} reduced={reduced} running={running} ready={ready} mobile={mobile} pointer={pointer} onError={onError} onRendered={rendered}>{environment =>
-          <Ensemble score={score} model={model} motion={motion} compact={compact} mobile={mobile} warm={warm && ready && !reduced} technology={technology} environment={environment} projectAnchor={anchors.project} onReady={loaded} onError={onError} />
+          <Ensemble score={score} model={model} motion={motion} compact={compact} mobile={mobile} warm={warm && ready && !reduced} identities={identities} technology={technology} environment={environment} projectAnchor={anchors.project} onReady={loaded} onError={onError} />
       }</Director>}
     </Canvas>
   </>

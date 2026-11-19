@@ -13,7 +13,7 @@ export function resetOpeningScroll() {
 }
 
 export function scrollToChapter(top: number, paused: boolean) {
-  if (scrollEngine && !paused) scrollEngine.scrollTo(top, { duration: 2, easing: t => -(Math.cos(Math.PI * t) - 1) / 2 })
+  if (scrollEngine && !paused) scrollEngine.scrollTo(top, { duration: 1.1, easing: t => -(Math.cos(Math.PI * t) - 1) / 2 })
   else window.scrollTo({ top, behavior: paused ? 'instant' : 'smooth' })
 }
 
@@ -38,15 +38,15 @@ export function useMotion(paused: boolean) {
     const media = gsap.matchMedia()
     media.add('(prefers-reduced-motion: no-preference)', () => {
       if (paused) return
-      const lenis = new Lenis({ duration: 0.65, smoothWheel: true, syncTouch: false, anchors: true, autoRaf: false })
+      const lenis = new Lenis({ duration: 0.5, smoothWheel: window.matchMedia('(hover: hover) and (pointer: fine)').matches, syncTouch: false, anchors: true, autoRaf: false })
       scrollEngine = lenis
       const tick = (time: number) => lenis.raf(time * 1000)
       lenis.on('scroll', ScrollTrigger.update)
       gsap.ticker.add(tick)
 
-      if (!root.current?.classList.contains('intro-opening')) gsap.from('.hero-enter', { y: 18, opacity: 0.7, duration: 0.8, stagger: 0.07, ease: 'power3.out', clearProps: 'all' })
+      if (!root.current?.classList.contains('intro-opening')) gsap.from('.hero-enter', { y: 12, opacity: 0.8, duration: 0.6, stagger: 0.04, ease: 'power3.out', clearProps: 'all' })
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
-        gsap.from(element, { y: 16, opacity: 0.72, duration: 0.6, ease: 'power2.out', clearProps: 'all', scrollTrigger: { trigger: element, start: 'top 98%', once: true } })
+        gsap.from(element, { y: 10, opacity: 0.85, duration: 0.45, ease: 'power2.out', clearProps: 'all', scrollTrigger: { trigger: element, start: 'top 98%', once: true } })
       })
       gsap.utils.toArray<HTMLElement>('[data-counter]').forEach((element) => {
         const value = { count: 0 }

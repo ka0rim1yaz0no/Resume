@@ -24,13 +24,17 @@ export function ModelJourney({ paused, systemReduced, toggleMotion }: { paused: 
   const scrollTrigger = useRef<ScrollTrigger>(null)
   const activeChapter = useRef(0)
   const [active, setActive] = useState(0)
+  const previousScore = useRef('')
   const update = (progress: number) => {
     const element = frame.current
     if (!element) return
+    const score = progress.toFixed(4)
+    if (score === previousScore.current) return
+    previousScore.current = score
     const [interfaces, workflow] = journeyCrossfade(progress)
-    element.style.setProperty('--scene-progress', String(progress))
-    element.style.setProperty('--scene-interfaces', String(interfaces))
-    element.style.setProperty('--scene-workflow', String(workflow))
+    element.style.setProperty('--scene-progress', score)
+    element.style.setProperty('--scene-interfaces', interfaces.toFixed(4))
+    element.style.setProperty('--scene-workflow', workflow.toFixed(4))
     const scene = element.querySelector<HTMLElement>('[data-scene="journey"]')
     if (scene) scene.dataset.sceneScore = String(progress)
     const chapter = progress < 0.33 ? 0 : progress < 0.68 ? 1 : 2

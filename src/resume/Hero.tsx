@@ -16,14 +16,12 @@ export function Hero({ model, selectModel, turnLeft, turnRight, resetView, pause
       <p className="hero-enter specialty-line">{profile.specialty}</p>
       <div className="hero-enter hero-systems" aria-label="Interfaces, logic, and data"><span>Interfaces</span><i aria-hidden="true" /><span>Logic</span><i aria-hidden="true" /><span>Data</span></div>
       <div className="hero-enter hero-actions">
-        {!systemReduced && <a className="button button-primary hero-story-link" href="#journey">Explore the 3D story <Icon name="down" /></a>}
-        <a className={systemReduced ? 'button button-primary' : 'text-link'} href="#project">View my project <Icon name="arrow" /></a>
-        {systemReduced && <a className="text-link" href="#contact">Get in touch <Icon name="down" /></a>}
+        <a className="button button-primary" href="#project">View my project <Icon name="arrow" /></a>
+        <a className="text-link" href="#contact">Get in touch <Icon name="down" /></a>
       </div>
       <div className="hero-enter hero-utilities">
         <div className="resume-download">{resume.url ? <a className="text-link" href={assetUrl(resume.url)} download>Download résumé <Icon name="down" /></a> : <a className="text-link" href="#experience">Explore my experience <Icon name="down" /></a>}</div>
         <a className="intro-replay" href="/">Replay opening <Icon name="play" /></a>
-        {!systemReduced && <a className="text-link hero-contact-link" href="#contact">Get in touch <Icon name="down" /></a>}
       </div>
     </div>
     <div className="hero-art" data-object={model}>
