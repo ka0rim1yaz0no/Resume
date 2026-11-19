@@ -46,7 +46,7 @@
    Scissors contain the choreography; controls remain ordinary DOM elements. */
 .cinematic-canvas { position: fixed; inset: 0; z-index: 20; pointer-events: none; clip-path: inset(100px 0 0); }
 .cinematic-canvas > div, .cinematic-canvas canvas { pointer-events: none !important; }
-.scene-window { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.scene-window { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; user-select: none; -webkit-user-select: none; }
 .scene-window > .scene-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 500ms ease; }
 .scene-window[data-scene-ready="true"] > .scene-poster { opacity: 0; }
 .scene-window-glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(ellipse, #b7ddbb0a, transparent 70%); pointer-events: none; }
