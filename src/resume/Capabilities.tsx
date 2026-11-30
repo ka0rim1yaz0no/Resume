@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { competencies, skillGroups } from '../data/profile'
 import { SceneWindow } from '../components/SceneWindow'
 import { Icon } from '../components/Icon'
@@ -11,7 +11,7 @@ export function Capabilities() {
   const [selected, setSelected] = useState('React.js')
   const category = skillGroups.find(group => group.skills.includes(selected))!.label
   const visual = technologyVisuals[selected]
-  return <section id="skills" className="section capabilities-section" aria-labelledby="skills-title" style={{ '--asset-accent': visual.accent } as CSSProperties}><div className="container">
+  return <section id="skills" className="section capabilities-section" aria-labelledby="skills-title"><div className="container">
     <div className="section-heading" data-reveal><div><p className="section-label">Technical capabilities</p><h2 id="skills-title">The toolkit.</h2></div><p className="section-intro">Select a skill to explore the tools I use for interfaces, application logic, hosting, and collaboration.</p></div>
     <div className="skills-layout">
       <div className="skill-preview content-stage">

@@ -69,7 +69,7 @@ describe('Continuous résumé scene rail', () => {
       const pose = journeyPose(progress, 2, compact)
       const released = contentPose(departing, 2, compact, progress)
       for (const axis of ['x', 'y', 'z', 'rx', 'ry', 'rz', 'weight'] as const) expect(released[axis]).toBeCloseTo(pose[axis], 10)
-      expect(released.scale).toBe(pose.scale * (compact ? 0.8 : 1))
+      expect(released.scale).toBe(pose.scale)
       expect(contentCamera(departing, compact, progress)).toEqual(cinematicCamera(progress, compact))
       expect(contentPose(route(1275), 1, compact).scale).toBe(contentPose(route(1700), 1, compact).scale)
     }

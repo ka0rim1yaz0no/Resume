@@ -7,17 +7,21 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import { technologyIcon, technologyVisuals } from '../data/technologies'
 import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
 import { buildSkillEmblem, createSkillBody } from './skillGeometry'
-import { reliefInk, studioEdgeFinish, studioFade, studioFinish, studioPalette } from './studioMaterials'
+import { matteEnamel, studioEdgeFinish, studioPalette } from './studioMaterials'
 
 gsap.registerPlugin(useGSAP)
-const finish = { ...studioFade, roughness: studioFinish.roughness, metalness: studioFinish.metalness, envMapIntensity: studioFinish.envMapIntensity }
 
 function Emblem({ technology, active, targetRoot, targets, onEmblemReady }: { technology: string; active: boolean; targetRoot: React.RefObject<Group | null>; targets: SurfaceTargets; onEmblemReady: (name: string, ready: boolean) => void }) {
   const data = useLoader(SVGLoader, technologyIcon(technology))
   const group = useRef<Group>(null)
-  const parts = useMemo(() => buildSkillEmblem(data, technologyVisuals[technology].accent), [data, technology])
+  const parts = useMemo(() => buildSkillEmblem(data, technologyVisuals[technology].accent).map(part => {
+    const fill = part.gradient && SVGLoader.createFillMaterial(part.gradient)
+    const map = fill?.map
+    fill?.dispose()
+    return { ...part, map }
+  }), [data, technology])
   const { gl } = useThree()
-  useEffect(() => () => parts.forEach(part => part.geometry.dispose()), [parts])
+  useEffect(() => () => parts.forEach(part => { part.map?.dispose(); part.geometry.dispose() }), [parts])
   useEffect(() => {
     if (!targetRoot.current || !group.current) return
     const surface = sampleSurface(targetRoot.current, group.current, targets.pointCount)
@@ -36,8 +40,8 @@ function Emblem({ technology, active, targetRoot, targets, onEmblemReady }: { te
   }, [technology, active, targetRoot, targets, parts, gl, onEmblemReady])
   return <group ref={group} position={[0, 0.04, 0]} visible={active}>
     {parts.map((part, index) => <mesh key={index} geometry={part.geometry} name="raised-emblem" renderOrder={2 + index}>
-      <meshStandardMaterial attach="material-0" {...finish} color={part.color} />
-      <meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={part.edge} />
+      <meshStandardMaterial attach="material-0" {...matteEnamel} color={part.map ? 'white' : part.color} map={part.map} />
+      <meshStandardMaterial attach="material-1" {...matteEnamel} {...studioEdgeFinish} color={part.edge} />
     </mesh>)}
   </group>
 }
@@ -70,8 +74,8 @@ export function SkillToken({ technology, requestedTechnology, motion, visibility
   })
   return <group ref={root} rotation={[0.055, 0.16, 0]}>
     <mesh name="token-body" geometry={body}>
-      <meshStandardMaterial attach="material-0" {...finish} color={studioPalette.pearl} />
-      <meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={reliefInk} />
+      <meshStandardMaterial attach="material-0" {...matteEnamel} color={studioPalette.pearl} />
+      <meshStandardMaterial attach="material-1" {...matteEnamel} {...studioEdgeFinish} color={studioPalette.body} />
     </mesh>
     {[...new Set([technology, requestedTechnology])].filter(name => name !== 'React.js').map(name => <Suspense key={name} fallback={null}>
       <Emblem technology={name} active={name === technology} targetRoot={root} targets={targets} onEmblemReady={onEmblemReady} />

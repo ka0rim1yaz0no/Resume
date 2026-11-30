@@ -1,3 +1,4 @@
+import { inks } from '../data/inks'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, useGLTF } from '@react-three/drei'
@@ -7,21 +8,22 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { modelIds, modelRegistry, modelUrl, type ModelId } from '../data/assets'
 import { useMediaQuery } from '../hooks/usePreferences'
-import { blend, chapterPose, cinematicCamera, journeyPose, openingCamera, reactCompanionPose, stageHandoff, type StageRect } from './choreography'
+import { blend, studioCameraZ, chapterPose, cinematicCamera, journeyPose, openingCamera, reactCompanionPose, stageHandoff, type StageRect } from './choreography'
 import { contentCamera, contentDust, contentLock, contentPose, contentRoute, contentVisibility, handoffVisibility, viewportVisibility, type ContentDocks, type ContentRoute, type Dock } from './contentChoreography'
 import { TravelParticles } from './TravelParticles'
 import { createSilkLayer } from './silkLayer'
 import { advanceSilkPhase, heroScrollWave, landingWave, openingSilkHandoff, openingWave, silkArrival, silkCrossfade, silkRest, silkVisibility } from './waveMotion'
 import { SkillToken } from './SkillToken'
-import { cloneStudioMaterial, studioPalette, studioLighting } from './studioMaterials'
+import { cloneStudioMaterial, studioLighting } from './studioMaterials'
 import { StudioLights } from './StudioLights'
+import { ProductShadow, type ProductShadowMesh } from './ProductShadow'
 import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
-import { frameOpeningCamera, openingViewport } from './openingLayout'
+import { frameStudioCamera, openingViewport } from './openingLayout'
 import { advanceSkillTransition, createSkillTransition, skillDissolve } from './skillTransition'
 import { technologyIcon } from '../data/technologies'
 import { ExperienceIdentities, type IdentityScore } from './ExperienceIdentities'
 import { organizationChapter } from './experienceChoreography'
-import { createSceneFramer } from './cameraFraming'
+import { createSceneFramer, productShotDistance } from './cameraFraming'
 import { skillFrameBounds } from './skillFraming'
 import { EducationIdentities, type EducationScore } from './EducationIdentities'
 import { educationChapter, educationEntryProgress, schoolSurfaceIndex } from './educationChoreography'
@@ -130,6 +132,8 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
   const normalized = useModelAsset(id)
   const assembly = useMemo(() => bindSculptureAssembly(normalized.clone), [normalized])
   const projectAssembly = useMemo(() => bindProjectAssembly(normalized.clone), [normalized])
+  const chassis = projectAssembly.parts.find(part => part.index === 2)
+  const shadow = useRef<ProductShadowMesh>(null)
   const projectHighlight = useMemo(() => id === 'project-laptop' ? bindProjectHighlight(normalized.clone) : null, [id, normalized])
   const projectPicker = useMemo(() => id === 'project-laptop' ? createProjectPicker(projectAssembly.parts) : null, [id, projectAssembly])
   const annotation = useMemo(() => {
@@ -187,7 +191,7 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
       entry.rotation[1] + blend(hero.ry * heroPose + turn.ry + score.turn, film.ry, t) + score.pointerX * 0.045 * (1 - opening) + score.exploreYaw * (1 - t),
       blend(hero.rz * heroPose + turn.rz, film.rz, t),
     )
-    group.current.scale.setScalar(blend(motion ? hero.scale : 1, film.scale * (compact ? 0.8 : 1), t))
+    group.current.scale.setScalar(blend(motion ? hero.scale : 1, film.scale, t))
     const amount = score.content.amount
     if (amount > 0) {
       const target = contentPose(score.content, index, compact, score.progress)
@@ -211,6 +215,15 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     }
     group.current.visible = weight > 0.001
     const solid = weight * (1 - score.dissolve) * score.exitOpacity
+    if (shadow.current) {
+      const contact = id === 'systems-sculpture' ? MathUtils.smoothstep(1 - opening, 0.38, 0.7) : 1
+      shadow.current.visible = solid * contact > 0.01
+      shadow.current.material.uniforms.uVisibility.value = solid * contact
+      if (chassis) {
+        shadow.current.position.subVectors(chassis.object.position, chassis.position).multiplyScalar(normalized.scale)
+        shadow.current.position.y += normalized.bounds.min.y - 0.025
+      }
+    }
     normalized.materials.forEach(({ material, opacity }) => { material.opacity = opacity * solid })
   })
   // The renderer fits the final camera at priority 1. Project physical part
@@ -235,7 +248,10 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
       annotation.dots[part.index]?.setAttribute('cx', x.toFixed(2)); annotation.dots[part.index]?.setAttribute('cy', y.toFixed(2))
     }
   }, 1.5)
-  return <group ref={group} rotation={entry.rotation}><group scale={normalized.scale}><primitive object={normalized.clone} dispose={null} /></group></group>
+  return <group ref={group} name={id} rotation={entry.rotation}>
+    {(id === 'systems-sculpture' || id === 'project-laptop') && <ProductShadow ref={shadow} id={id} bounds={normalized.bounds} />}
+    <group scale={normalized.scale}><primitive object={normalized.clone} dispose={null} /></group>
+  </group>
 }
 
 function ReactCompanion({ score, targets, motion, compact, technology, onLoaded }: { score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; technology: string; onLoaded: (id: ModelId) => void }) {
@@ -249,7 +265,7 @@ function ReactCompanion({ score, targets, motion, compact, technology, onLoaded 
   const [displayedTechnology, setDisplayedTechnology] = useState(technology)
   const [visibility] = useState(() => ({ weight: 0 }))
   const wire = useMemo(() => new BufferGeometry().setFromPoints([new Vector3(0.9, 0.65, 0.04), new Vector3(1.23, 0.65, 0.04), new Vector3(1.42, 1.23, 0.04)]), [])
-  const connector = useMemo(() => new Line(wire, new LineBasicMaterial({ color: studioPalette.dust, toneMapped: false, transparent: true, opacity: 0.4, depthWrite: false })), [wire])
+  const connector = useMemo(() => new Line(wire, new LineBasicMaterial({ color: inks.tangerine, toneMapped: false, transparent: true, opacity: 0.4, depthWrite: false })), [wire])
   const { gl, invalidate } = useThree()
   const emblemReady = useCallback((name: string, ready: boolean) => { if (ready) emblems.current.add(name); else emblems.current.delete(name); invalidate() }, [invalidate])
   useEffect(() => { useLoader.preload(SVGLoader, technologyIcon(technology)); invalidate(3) }, [technology, invalidate])
@@ -340,7 +356,7 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     scene.matrixWorldAutoUpdate = false
     scene.environment = environment; scene.environmentIntensity = studioLighting.environment
     gl.domElement.dataset.assetProfile = 'optimized'
-    gl.domElement.dataset.studioFinish = 'three-ink-halftone'
+    gl.domElement.dataset.studioFinish = 'original-color-matte'
     return () => { scene.environment = null; scene.matrixWorldAutoUpdate = automaticWorldUpdates }
   }, [scene, environment, mobile, gl])
   useEffect(() => {
@@ -359,7 +375,7 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     const t = score.handoff
     const opening = motion ? score.opening : 0
     const shot = openingCamera(opening, compact)
-    state.camera.position.set(blend(shot.x, film.x, t), blend(shot.y, film.y, t), blend((motion ? hero.cameraZ : 6.7) + shot.z - 6.7, film.z, t))
+    state.camera.position.set(blend(shot.x, film.x, t), blend(shot.y, film.y, t), blend((motion ? hero.cameraZ : studioCameraZ) + shot.z - studioCameraZ, film.z, t))
     let lookX = blend(shot.lookX, film.lookX, t), lookY = blend(shot.lookY, film.lookY, t)
     const lens = state.camera as import('three').PerspectiveCamera
     let fov = blend(shot.fov, film.fov, t)
@@ -382,7 +398,7 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     gl.domElement.dataset.camera = state.camera.position.toArray().map(value => value.toFixed(3)).join(',')
   }, -1)
   return <>
-    <PerspectiveCamera makeDefault position={[0, 0.15, 6.7]} fov={35} near={0.1} far={40} />
+    <PerspectiveCamera makeDefault manual position={[0, 0.15, studioCameraZ]} fov={35} near={0.1} far={40} />
     <StudioLights />
     {modelIds.map((id, index) => (warm || id === model || id === 'systems-sculpture') && <Suspense key={id} fallback={null}><ObjectRig id={id} index={index} score={score} targets={targets} motion={motion} compact={compact} projectAnchor={projectAnchor} onLoaded={markLoaded} /></Suspense>)}
     <Suspense fallback={null}><ReactCompanion score={score} targets={targets} motion={motion} compact={compact} technology={technology} onLoaded={markLoaded} /></Suspense>
@@ -660,18 +676,27 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
       if (!score.active) return
       const rect = score.viewport
       const lens = camera as import('three').PerspectiveCamera
-      const hero = score.opening > 0 ? measurements.current?.hero : null
-      if (hero && hero.width > 0 && hero.height > 0) {
-        frameOpeningCamera(lens, rect, hero)
+      const contentWindow = score.content.mix < 0.5 ? score.content.from : score.content.to
+      const shot = measurements.current
+      if (contentWindow === 'film' && shot && shot.hero.width > 0 && shot.hero.height > 0) {
+        const { hero, journey } = shot
+        // Both ends of the hero-to-story handoff share a single projection.
+        // Enlarging the scissor reveals more paper around the traveling model.
+        frameStudioCamera(lens, rect, {
+          width: journey.width > 0 ? Math.min(hero.width, journey.width) : hero.width,
+          height: journey.height > 0 ? Math.min(hero.height, journey.height) : hero.height,
+        })
       } else {
         if (lens.view?.enabled) lens.clearViewOffset()
         const aspect = rect.width / rect.height
         if (Math.abs(lens.aspect - aspect) > 0.0001) { lens.aspect = aspect; lens.updateProjectionMatrix() }
       }
-      const contentWindow = score.content.mix < 0.5 ? score.content.from : score.content.to
       const sceneWindow = mobile && contentWindow === 'film' ? (score.handoff < 0.5 ? 'hero' : 'journey') : contentWindow
       // The new viewer starts at its own framing while the old one is faded.
-      const retreat = fitScene(scene, lens, lens.aspect, delta, framedWindow.current !== sceneWindow)
+      const productShot = contentWindow === 'film' || contentWindow === 'project'
+      const userZoom = Math.max(0, score.exploreZoom) * (1 - score.handoff) * (1 - score.content.amount)
+      const distance = productShot ? productShotDistance(lens, lens.aspect) - userZoom : 0
+      const retreat = fitScene(scene, lens, lens.aspect, delta, framedWindow.current !== sceneWindow, distance)
       framedWindow.current = sceneWindow
       canvas.dataset.cameraFinal = lens.position.toArray().map(value => value.toFixed(3)).join(',')
       const zoomOut = Math.min(0, score.exploreZoom) * (1 - score.handoff) * (1 - score.content.amount)

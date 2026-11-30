@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type Matrix4 } from 'three'
-import { cameraRetreat, createSceneFramer } from '../three/cameraFraming'
+import { cameraRetreat, createSceneFramer, productShotDistance } from '../three/cameraFraming'
 import { skillFrameBounds } from '../three/skillFraming'
 
 function expectInside(camera: PerspectiveCamera, box: Box3, world?: Matrix4) {
@@ -81,7 +81,8 @@ describe('Full model framing', () => {
     const root = new Group(), visible = new Mesh(new BoxGeometry(3.7, 2.8, 1.5), new MeshBasicMaterial())
     const hidden = new Mesh(new BoxGeometry(100, 100, 100), visible.material); hidden.visible = false
     const ribbons = new Mesh(hidden.geometry, visible.material); ribbons.userData.screenSpace = true
-    root.add(visible, hidden, ribbons)
+    const ground = new Mesh(hidden.geometry, visible.material); ground.userData.excludeFromFraming = true
+    root.add(visible, hidden, ribbons, ground)
     const fit = createSceneFramer()
     const camera = new PerspectiveCamera(35, 0.9, 0.1, 40)
     for (const yaw of [0, 0.8, 1.7, 3.2]) {
@@ -93,4 +94,20 @@ describe('Full model framing', () => {
     }
     visible.geometry.dispose(); hidden.geometry.dispose(); visible.material.dispose()
   })
+  it('holds a fixed optical distance while a fitted product turns and glides in either direction', () => {
+    const model = new Mesh(new BoxGeometry(3.6, 2.2, 1.6), new MeshBasicMaterial())
+    const camera = new PerspectiveCamera(35, 0.8, 0.1, 40)
+    const target = productShotDistance(camera, camera.aspect), fit = createSceneFramer()
+    for (const progress of [0, 0.25, 0.5, 1, 0.5, 0.25, 0]) {
+      model.position.x = Math.sin(Math.PI * progress) * 0.2
+      model.rotation.y = progress * 0.6 - 0.4
+      camera.position.set(0.12 * progress, 0.18, 6.7)
+      camera.lookAt(0, 0, 0)
+      fit(model, camera, camera.aspect, 1 / 60, false, target)
+      expect(-camera.matrixWorldInverse.elements[14]).toBeCloseTo(target, 6)
+      expectInside(camera, model.geometry.boundingBox!, model.matrixWorld)
+    }
+    model.geometry.dispose(); model.material.dispose()
+  })
+
 })

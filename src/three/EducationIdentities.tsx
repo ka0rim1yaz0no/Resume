@@ -6,11 +6,10 @@ import { schools } from '../data/schools'
 import { contentPose, type ContentRoute } from './contentChoreography'
 import { educationEmblem } from './educationGeometry'
 import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
-import { studioEdgeFinish, studioFade, studioFinish, studioPalette } from './studioMaterials'
+import { matteEnamel, studioEdgeFinish, studioFade, studioPalette } from './studioMaterials'
 import { educationFrameScale, educationPose, schoolSurfaceIndex } from './educationChoreography'
 
 export type EducationScore = { active: boolean; elapsed: number; content: ContentRoute; dissolve: number; exitOpacity: number; educationReady: boolean; educationFocus: number; educationFlux: number; educationDissolve: number; educationMix: number; educationEntryProgress: number; educationDisplayed: number; educationExploration: { yaw: number; pitch: number; zoom: number }[] }
-const finish = { ...studioFade, roughness: studioFinish.roughness, metalness: studioFinish.metalness, envMapIntensity: studioFinish.envMapIntensity }
 
 function SchoolEmblem({ index, score, targets, motion, compact }: { index: number; score: EducationScore; targets: SurfaceTargets; motion: boolean; compact: boolean }) {
   const root = useRef<Group>(null)
@@ -42,10 +41,10 @@ function SchoolEmblem({ index, score, targets, motion, compact }: { index: numbe
     })
   }, -0.1)
   return <group ref={root} visible={false}>
-    <mesh geometry={geometry.body}><meshStandardMaterial {...finish} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
-    <mesh geometry={geometry.face} position={[0, 0, 0.104]}><meshBasicMaterial {...studioFade} toneMapped={false} color={studioPalette.pearl} map={texture} /></mesh>
-    <mesh geometry={geometry.face} position={[0, 0, -0.104]} rotation={[0, Math.PI, 0]}><meshBasicMaterial {...studioFade} toneMapped={false} color={studioPalette.pearl} map={texture} /></mesh>
-    {'trim' in geometry && <><mesh geometry={geometry.trim} position={[0, 0, 0.075]}><meshStandardMaterial {...finish} color={studioPalette.alloy} /></mesh><mesh geometry={geometry.trim} position={[0, 0, -0.075]}><meshStandardMaterial {...finish} color={studioPalette.alloy} /></mesh></>}
+    <mesh geometry={geometry.body}><meshStandardMaterial {...matteEnamel} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
+    <mesh geometry={geometry.face} position={[0, 0, 0.104]}><meshBasicMaterial {...studioFade} toneMapped={false} map={texture} /></mesh>
+    <mesh geometry={geometry.face} position={[0, 0, -0.104]} rotation={[0, Math.PI, 0]}><meshBasicMaterial {...studioFade} toneMapped={false} map={texture} /></mesh>
+    {'trim' in geometry && <><mesh geometry={geometry.trim} position={[0, 0, 0.075]}><meshStandardMaterial {...matteEnamel} color={studioPalette.alloy} /></mesh><mesh geometry={geometry.trim} position={[0, 0, -0.075]}><meshStandardMaterial {...matteEnamel} color={studioPalette.alloy} /></mesh></>}
   </group>
 }
 

@@ -7,10 +7,9 @@ import { contentPose, type ContentRoute } from './contentChoreography'
 import { organizationPose } from './experienceChoreography'
 import { assistlyRibbon, knowlesGlobe, syntaxGear } from './organizationGeometry'
 import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
-import { reliefInk, studioEdgeFinish, studioFade, studioFinish, studioPalette } from './studioMaterials'
+import { matteEnamel, studioEdgeFinish, studioPalette } from './studioMaterials'
 
 export type IdentityScore = { active: boolean; elapsed: number; content: ContentRoute; organizationFocus: number; organizationDissolve: number; dissolve: number; exitOpacity: number; organizationExploration: { yaw: number; pitch: number; zoom: number }[] }
-const finish = { ...studioFade, roughness: studioFinish.roughness, metalness: studioFinish.metalness, envMapIntensity: studioFinish.envMapIntensity }
 
 function SyntaxFace({ geometry }: { geometry: ReturnType<typeof syntaxGear>['face'] }) {
   const source = useTexture(organizations[2].logo)
@@ -21,8 +20,8 @@ function SyntaxFace({ geometry }: { geometry: ReturnType<typeof syntaxGear>['fac
   }, [source])
   useEffect(() => () => texture.dispose(), [texture])
   return <>
-    <mesh geometry={geometry} position={[0, 0, 0.112]}><meshStandardMaterial {...finish} map={texture} /></mesh>
-    <mesh geometry={geometry} position={[0, 0, -0.112]} rotation={[0, Math.PI, 0]}><meshStandardMaterial {...finish} map={texture} /></mesh>
+    <mesh geometry={geometry} position={[0, 0, 0.112]}><meshStandardMaterial {...matteEnamel} map={texture} /></mesh>
+    <mesh geometry={geometry} position={[0, 0, -0.112]} rotation={[0, Math.PI, 0]}><meshStandardMaterial {...matteEnamel} map={texture} /></mesh>
   </>
 }
 
@@ -58,16 +57,16 @@ function Identity({ index, score, targets, motion, compact }: { index: number; s
   }, -0.1)
   return <group ref={root} visible={false}>
     {'ribbons' in geometry && geometry.ribbons?.map((ribbon, i) => <mesh geometry={ribbon} key={i}>
-      <meshStandardMaterial attach="material-0" {...finish} color={reliefInk} />
-      <meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={studioPalette.edge} />
+      <meshStandardMaterial attach="material-0" {...matteEnamel} color="#4b1995" />
+      <meshStandardMaterial attach="material-1" {...matteEnamel} {...studioEdgeFinish} color="#3e2069" />
     </mesh>)}
     {'panels' in geometry && <>
-      <mesh geometry={geometry.core}><meshStandardMaterial {...finish} color={studioPalette.pearl} /></mesh>
-      <mesh geometry={geometry.panels}><meshStandardMaterial {...finish} color={reliefInk} /></mesh>
+      <mesh geometry={geometry.core}><meshStandardMaterial {...matteEnamel} color={studioPalette.pearl} /></mesh>
+      <mesh geometry={geometry.panels}><meshStandardMaterial {...matteEnamel} color="#6794ba" /></mesh>
     </>}
     {'ring' in geometry && <>
-      <mesh geometry={geometry.ring}><meshStandardMaterial attach="material-0" {...finish} color={studioPalette.alloy} /><meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
-      <mesh geometry={geometry.body}><meshStandardMaterial {...finish} color={reliefInk} /></mesh>
+      <mesh geometry={geometry.ring}><meshStandardMaterial attach="material-0" {...matteEnamel} color={studioPalette.alloy} /><meshStandardMaterial attach="material-1" {...matteEnamel} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
+      <mesh geometry={geometry.body}><meshStandardMaterial {...matteEnamel} color="#667585" /></mesh>
       <Suspense fallback={null}><SyntaxFace geometry={geometry.face} /></Suspense>
     </>}
   </group>

@@ -36,7 +36,7 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
     <article className="resume-project">
       <div className="resume-project-art architecture-project content-stage" data-project-exploded={expanded ? '1' : '0'} data-project-selected={selected}>
         <span className="work-label">{project.label} · 2025</span>
-        <SceneWindow id="project-laptop" chapter="project" className="section-scene project-scene" />
+        <SceneWindow id="project-laptop" chapter="project" expanded={expanded} className="section-scene project-scene" />
         {expanded && <div className="project-part-picker" aria-hidden="true"
           onPointerDown={event => tap.begin(event, window.scrollY)} onPointerMove={event => tap.move(event)}
           onPointerUp={event => {

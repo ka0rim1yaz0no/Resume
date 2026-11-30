@@ -27,17 +27,26 @@ const xml = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replac
 const atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512"><g fill="#d8e5db" font-family="Arial,sans-serif" font-size="21" text-anchor="middle">${glyphs.map((glyph, i) => `<text x="${(i % 16) * 64 + 32}" y="${Math.floor(i / 16) * 64 + 39}" font-size="${glyph.length > 2 ? 13 : 21}">${xml(glyph)}</text>`).join('')}</g></svg>`
 const screen = `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810">
   <rect width="1440" height="810" fill="#101b16"/>
-  <g font-family="Arial,sans-serif"><path d="M62 112H1378" stroke="#344a3d" stroke-width="2"/>
-  <circle cx="70" cy="64" r="8" fill="#c4e7cb"/><text x="98" y="74" fill="#e5eee4" font-size="28">Sta. Lucia LMS</text><text x="1378" y="72" text-anchor="end" fill="#a5b8a9" font-size="21">Project architecture</text>
-  <text x="70" y="213" fill="#e5eee4" font-size="63" letter-spacing="-2">Connected by design.</text>
-  <text x="72" y="262" fill="#afc2b3" font-size="25">An interface. Server-side logic. A structured foundation.</text>
-  <g stroke="#789c84" stroke-width="3" fill="none"><path d="M395 446H525M915 446H1045"/><path d="m511 438 14 8-14 8m520-16 14 8-14 8"/></g>
-  <g fill="#1a2b20" stroke="#4b6853" stroke-width="2"><rect x="70" y="340" width="325" height="235" rx="19"/><rect x="525" y="340" width="390" height="235" rx="19"/><rect x="1045" y="340" width="325" height="235" rx="19"/></g>
-  <g fill="#c4e7cb" font-size="20"><text x="100" y="383">Interface</text><text x="555" y="383">Application</text><text x="1075" y="383">Database</text></g>
-  <g fill="#e6eee3" font-size="38"><text x="100" y="457">React.js</text><text x="555" y="457">Node.js + Express</text><text x="1075" y="457">PostgreSQL</text></g>
-  <g fill="#a9bcad" font-size="22"><text x="100" y="520">JavaScript / Daisy UI</text><text x="555" y="520">API / authentication / processing</text><text x="1075" y="520">Schema / queries / records</text></g>
-  <path d="M70 660H1370" stroke="#344a3d" stroke-width="2"/><text x="72" y="710" fill="#9eb3a3" font-size="22">Conceptual architecture overview</text><text x="1370" y="710" text-anchor="end" fill="#c7dbcd" font-size="22">Vincent Del Rosario</text>
-  </g></svg>`
+  <g fill="#e5eee4" font-family="Arial,sans-serif" font-weight="700">
+    <text x="72" y="181" font-size="124" letter-spacing="-6">Sta. Lucia LMS</text>
+    <rect x="72" y="222" width="1296" height="8"/>
+  </g>
+  <path d="M226 450H1205" stroke="#9bc7a6" stroke-width="16"/>
+  <g stroke="#e5eee4" stroke-width="14">
+    <rect x="105" y="326" width="242" height="217" rx="28" fill="#e5eee4"/>
+    <rect x="599" y="326" width="242" height="217" rx="28" fill="#9bc7a6"/>
+    <rect x="1093" y="326" width="242" height="217" rx="28" fill="#e5eee4"/>
+  </g>
+  <g fill="none" stroke="#273d31" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m191 396-35 37 35 37m70-74 35 37-35 37m-18-90-33 107"/>
+    <path d="m648 408 72-32 72 32-72 32zm0 38 72 32 72-32m-144 36 72 32 72-32"/>
+    <ellipse cx="1214" cy="391" rx="66" ry="20"/><path d="M1148 391v86c0 28 132 28 132 0v-86m-132 42c0 28 132 28 132 0"/>
+  </g>
+  <g fill="#e5eee4" font-family="Arial,sans-serif" font-size="64" font-weight="700" text-anchor="middle">
+    <text x="226" y="644">API</text><text x="720" y="644">Backend</text><text x="1214" y="644">Database</text>
+  </g>
+  <path d="M72 731h1296" stroke="#9bc7a6" stroke-width="5"/>
+</svg>`
 
 function outline(width, depth, radius, cx = 0, cz = 0) {
   const x = cx - width / 2, z = cz - depth / 2, shape = new Shape()

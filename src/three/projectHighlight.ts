@@ -1,5 +1,4 @@
 import { Color, MathUtils, Mesh, MeshStandardMaterial, type Object3D } from 'three'
-import { studioPalette } from './studioMaterials'
 
 type Surface = {
   index: number; material: MeshStandardMaterial; color: Color; selectedColor: Color
@@ -10,7 +9,6 @@ type Surface = {
  * pixels, key legends, or the framing camera. */
 export function bindProjectHighlight(root: Object3D) {
   const surfaces: Surface[] = [], weights = [0, 0, 0]
-  const signal = new Color(studioPalette.signal)
   root.traverse(part => {
     const index = part.userData.projectPiece
     if (!Number.isInteger(index) || index < 0 || index > 2) return
@@ -23,9 +21,9 @@ export function bindProjectHighlight(root: Object3D) {
         const emission = material.emissive.clone().multiplyScalar(material.emissiveIntensity)
         surfaces.push({
           index, material, color: material.color.clone(),
-          selectedColor: material.color.clone().lerp(signal, edge ? 0.58 : 0.13),
+          selectedColor: material.color.clone().multiplyScalar(edge ? 1.6 : 1.25),
           emissive: material.emissive.clone(), intensity: material.emissiveIntensity, emission,
-          selectedEmission: emission.clone().add(signal.clone().multiplyScalar(edge ? 0.55 : 0.1)),
+          selectedEmission: emission.clone().add(material.color.clone().addScalar(0.025).multiplyScalar(edge ? 0.85 : 0.30)),
         })
       }
     })

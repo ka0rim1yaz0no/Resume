@@ -1,6 +1,12 @@
 import { MathUtils, Mesh, PerspectiveCamera, Vector3, type Box3, type Matrix4, type Object3D } from 'three'
 
 const corner = new Vector3()
+// The scripted hero and story share one working distance for the sculpture,
+// its companion and the traveling laptop. Narrower windows need more width.
+export function productShotDistance(camera: PerspectiveCamera, aspect: number) {
+  const slope = Math.tan(MathUtils.degToRad(camera.fov * 0.5)) * 0.93
+  return Math.max(8.45, 0.85 + 2.45 / (slope * Math.max(0.1, aspect)))
+}
 /** Back away along the existing cinematic shot until every bounds corner fits.
  * This preserves the authored lens, aim and movement, including user rotation. */
 export function cameraRetreat(camera: PerspectiveCamera, bounds: Box3, aspect: number, padding = 0.035, world?: Matrix4) {
@@ -21,11 +27,13 @@ export function cameraRetreat(camera: PerspectiveCamera, bounds: Box3, aspect: n
 export function createSceneFramer() {
   const direction = new Vector3()
   let distance = 0
-  return (scene: Object3D, camera: PerspectiveCamera, aspect: number, delta: number, newWindow = false) => {
+  return (scene: Object3D, camera: PerspectiveCamera, aspect: number, delta: number, newWindow = false, shotDistance = 0) => {
+    camera.updateMatrixWorld()
+    const minimum = Math.max(0, shotDistance + camera.matrixWorldInverse.elements[14])
     let required = 0
     scene.updateMatrixWorld()
     const visit = (object: Object3D) => {
-      if (!object.visible || object.userData.screenSpace) return
+      if (!object.visible || object.userData.screenSpace || object.userData.excludeFromFraming) return
       const authoredBounds = (object.userData.frameBounds || object.userData.openingFrameBounds) as Box3 | undefined
       if (authoredBounds) {
         // Skills share a complete envelope through fades. Opening fragments
@@ -45,9 +53,10 @@ export function createSceneFramer() {
     // Grow the safe distance immediately; ease back in as the composition
     // becomes smaller. A fast drag can never outrun the frame's safe bounds.
     distance = newWindow ? required : Math.max(required, MathUtils.damp(distance, required, 9, Math.min(delta, 0.05)))
+    const retreat = Math.max(minimum, distance)
     camera.getWorldDirection(direction)
-    camera.position.addScaledVector(direction, -distance)
+    camera.position.addScaledVector(direction, -retreat)
     camera.updateMatrixWorld()
-    return distance
+    return retreat
   }
 }

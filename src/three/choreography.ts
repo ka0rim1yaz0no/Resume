@@ -6,6 +6,7 @@ const smooth = (start: number, end: number, value: number) => {
 
 export const blend = (a: number, b: number, t: number) => a + (b - a) * t
 export type StageRect = { left: number; top: number; width: number; height: number }
+export const studioCameraZ = 6.7
 
 /** A Hermite path matches document velocity at departure and the stationary
  * sticky frame at arrival, without an acceleration jump at either end. */
@@ -30,7 +31,7 @@ export function cinematicCamera(progress: number, compact: boolean) {
   const turn = p * Math.PI * 2
   const breathing = Math.sin(p * Math.PI)
   return { x: Math.cos(turn + 0.3) * 0.3 * amplitude, y: 0.2 + breathing * 0.06,
-    z: 6.9,
+    z: studioCameraZ,
     lookX: -Math.sin(turn) * 0.025 * amplitude, lookY: 0.035 + breathing * 0.02, fov: 35 }
 }
 
@@ -73,7 +74,7 @@ export function chapterPose(progress: number, intro: boolean, compact: boolean) 
     scale: 1,
     // A camera cut becomes a dimensional crossfade, in both scroll directions.
     mix: smooth(intro ? 0.2 : 0.73, intro ? 0.68 : 0.98, p),
-    cameraZ: 6.7,
+    cameraZ: studioCameraZ,
   }
 }
 
@@ -86,7 +87,7 @@ export function journeyPose(progress: number, index: number, compact: boolean) {
   const [first, second] = journeyCrossfade(p)
   const travel = compact ? 0.45 : 1
   const weights = [1 - first, first * (1 - second), second]
-  if (index === 0) return { weight: weights[0], x: -first * 0.45 * travel, y: first * 0.06, z: 0, rx: 0.02, ry: -0.35 + smooth(0, 0.47, p) * 0.7, rz: first * 0.015, scale: 1.08 }
-  if (index === 1) return { weight: weights[1], x: ((1 - first) * 0.45 - second * 0.45) * travel, y: -(1 - first) * 0.1 + second * 0.06, z: 0, rx: 0.03, ry: 0.4 - smooth(0.2, 0.8, p) * 0.75, rz: -(1 - first) * 0.02, scale: 1.05 }
-  return { weight: weights[2], x: (1 - second) * 0.45 * travel, y: -(1 - second) * 0.1, z: 0, rx: 0.05 * (1 - second), ry: -0.4 + smooth(0.55, 1, p) * 0.7, rz: -(1 - second) * 0.02, scale: 1.08 }
+  if (index === 0) return { weight: weights[0], x: -first * 0.45 * travel, y: first * 0.06, z: 0, rx: 0.02, ry: -0.23 + smooth(0, 0.47, p) * 0.56, rz: first * 0.015, scale: 1 }
+  if (index === 1) return { weight: weights[1], x: ((1 - first) * 0.45 - second * 0.45) * travel, y: -(1 - first) * 0.1 + second * 0.06, z: 0, rx: 0.03, ry: 0.4 - smooth(0.2, 0.8, p) * 0.75, rz: -(1 - first) * 0.02, scale: 1 }
+  return { weight: weights[2], x: (1 - second) * 0.45 * travel, y: -(1 - second) * 0.1, z: 0, rx: 0.05 * (1 - second), ry: -0.4 + smooth(0.55, 1, p) * 0.7, rz: -(1 - second) * 0.02, scale: 1.08 * (compact ? 0.8 : 1) }
 }

@@ -1,52 +1,50 @@
-import { Color, Material, MeshStandardMaterial } from 'three'
-import { inks } from '../data/inks'
-import { printSurface } from './printInks'
+import { Material, MeshStandardMaterial } from 'three'
 import type { ModelId } from '../data/assets'
 
-export const studioFinish = { roughness: 0.86, metalness: 0.3, envMapIntensity: 0.5, normalStrength: 0.2 }
-export const studioEdgeFinish = { roughness: 0.68, metalness: 0.42, envMapIntensity: 0.65 }
-export const studioLighting = { environment: 0.75, ambient: 0.3, key: 3, fill: 0.94, rim: 2.95 }
-export const studioLightColors = { key: inks.white, fill: inks.white, rim: inks.white }
-export const studioFade = {
-  transparent: false, alphaHash: true, depthWrite: true,
-  onBeforeCompile: printSurface,
-  customProgramCacheKey: () => 'three-ink-print-v1',
+export const studioFinish = { roughness: 0.93, metalness: 0.22, envMapIntensity: 0.48, normalStrength: 0.46 }
+export const studioEdgeFinish = { roughness: 0.81, metalness: 0.39, envMapIntensity: 0.54 }
+export const studioLighting = { environment: 0.78, ambient: 0.46, key: 2.65, fill: 0.85, rim: 1.9 }
+export const studioLightColors = { key: '#ffffff', fill: '#ffffff', rim: '#ffffff' }
+export const studioFade = { transparent: false, alphaHash: true, depthWrite: true }
+export const studioPalette = { alloy: '#aab0b6', edge: '#ccd1d4', body: '#343a40', pearl: '#eef0ef' }
+
+// A fine, dry surface fixed to the mesh. The pixel footprint removes grain
+// below screen resolution as the part turns or moves through a smaller viewer.
+const grainFinish: Material['onBeforeCompile'] = shader => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vGrain;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vGrain;')
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      vec2 p = vec2(dot(vGrain, vec3(67., 41., 27.)), dot(vGrain, vec3(-29., 53., 71.)));
+      float footprint = max(fwidth(p.x), fwidth(p.y));
+      float grain = sin(p.x) * sin(p.y) * (1. - smoothstep(1.2, 3.0, footprint));
+      roughnessFactor = clamp(roughness + grain * 0.035, 0.76, 1.0);
+      diffuseColor.rgb *= 1.0 + grain * 0.035;`)
 }
-export const studioPalette = { alloy: inks.tangerine, edge: inks.white, body: inks.tangerine, pearl: inks.white, dust: inks.tangerine, signal: inks.lime }
 
-// A deeper reflectance keeps raised lettering orange under the key light.
-export const reliefInk = new Color(inks.tangerine).multiplyScalar(0.24)
-
-/** Carry the source mark's lightness into the studio lighting calculation. */
-export function studioEnamelColor(source: Color) {
-  return new Color().setScalar(source.r * 0.2126 + source.g * 0.7152 + source.b * 0.0722)
+const grain = { onBeforeCompile: grainFinish, customProgramCacheKey: () => 'matte-surface-grain-v1' }
+export const matteEnamel = {
+  ...studioFade, ...grain, roughness: studioFinish.roughness, metalness: studioFinish.metalness,
+  envMapIntensity: studioFinish.envMapIntensity,
 }
 
-const laptopColors: Record<string, string> = {
-  'Satin aluminum': inks.tangerine, 'Machined edges': inks.white, 'Graphite bezel': inks.tangerine,
-  'Glass trackpad': inks.white, 'Copper connections': inks.lime, Fasteners: inks.white, 'Indicator glass': inks.white,
-}
-
-// Customize owned clones. Packed-map channels must not multiply the satin
-// roughness back down. Authored colour maps and cached materials stay intact.
+// Own only the material instance. Base colors, vertex colors, printed maps,
+// normals and ambient occlusion all come directly from the supplied asset.
 export function cloneStudioMaterial(source: Material, asset?: ModelId) {
   const material = source.clone()
   Object.assign(material, studioFade)
+  if (asset === 'project-laptop' && (source.name === 'Display pixels' || source.name === 'Key legends')) material.toneMapped = false
   if (material instanceof MeshStandardMaterial) {
-    // These solid assets only fade during dust handoffs. Rendering both sides
-    // in one pass preserves their surfaces without drawing every triangle twice.
     material.forceSinglePass = true
     material.roughnessMap = null
-    material.metalnessMap = null
     material.roughness = studioFinish.roughness
-    material.metalness = studioFinish.metalness
+    material.metalness = Math.min(material.metalness, 0.30)
     material.envMapIntensity = studioFinish.envMapIntensity
-    material.normalScale.setScalar(studioFinish.normalStrength)
-    if (asset === 'project-laptop') {
-      // The display and key legends stay authored and readable.
-      if (laptopColors[source.name]) material.color.set(laptopColors[source.name])
-      if (source.name === 'Machined edges' || source.name === 'Fasteners') Object.assign(material, studioEdgeFinish)
-    }
+    material.normalScale.multiplyScalar(asset === 'systems-sculpture' ? 0.62 : studioFinish.normalStrength)
+    if (source.name === 'Machined edges' || source.name === 'Fasteners') Object.assign(material, studioEdgeFinish)
+    Object.assign(material, grain)
   }
   return material
 }

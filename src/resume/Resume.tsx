@@ -16,7 +16,6 @@ import type { ModelId } from '../data/assets'
 import { ModelJourney } from './ModelJourney'
 import { useActiveSection } from '../hooks/useActiveSection'
 import { OpeningSequence } from '../components/OpeningSequence'
-import { IdentityInks } from '../components/IdentityInks'
 import { SilkCursor } from '../components/SilkCursor'
 
 export default function Resume() {
@@ -37,7 +36,6 @@ export default function Resume() {
     return () => document.removeEventListener('keydown', escape)
   }, [menu])
   return <div ref={root} className={`${paused || reduced ? 'motion-paused' : ''} personal-resume`}>
-    <IdentityInks />
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="reading-progress" aria-hidden="true" />
     <header className="site-header">

@@ -59,7 +59,7 @@ describe('Source-grounded résumé', () => {
       expect(visual).toHaveAttribute('data-technology', skill)
       expect(visual.querySelector('img')).toHaveAttribute('src', technologyIcon(skill))
       expect(screen.getByRole('status')).toHaveTextContent(technologyVisuals[skill].description)
-      expect(container.querySelector('#skills')).toHaveStyle({ '--asset-accent': technologyVisuals[skill].accent })
+      expect(container.querySelector<HTMLElement>('#skills')!.style.getPropertyValue('--asset-accent')).toBe('')
     }
   })
   it('shows the selected credential and its position without suggesting a document preview', () => {

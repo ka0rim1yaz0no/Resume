@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { frameOpeningCamera, openingViewport } from '../three/openingLayout'
-import { openingCamera } from '../three/choreography'
+import { frameStudioCamera, openingViewport } from '../three/openingLayout'
+import { openingCamera, stageHandoff } from '../three/choreography'
 
 describe('opening framing', () => {
   const desktop = { frame: { left: 24, top: 24, width: 1232, height: 681 }, hero: { left: 560, top: 205, width: 648, height: 440 } }
@@ -34,11 +34,26 @@ describe('opening framing', () => {
     const heroProjection = modelCorner.clone().project(camera)
     for (const progress of [1, 0.21, 0.105, 0]) {
       const viewport = openingViewport(hero, frame, progress)
-      frameOpeningCamera(camera, viewport, hero)
+      frameStudioCamera(camera, viewport, hero)
       const projection = modelCorner.clone().project(camera)
       expect(projection.x * viewport.width).toBeCloseTo(heroProjection.x * hero.width)
       expect(projection.y * viewport.height).toBeCloseTo(heroProjection.y * hero.height)
     }
+  })
+
+  it('keeps the same pixels per unit as the viewer widens into the story', () => {
+    const from = { left: 330, top: 150, width: 550, height: 360 }
+    const to = { left: 80, top: 96, width: 480, height: 580 }
+    const reference = { width: 480, height: 360 }, camera = new PerspectiveCamera(35, 1, 0.1, 40)
+    const sample = new Vector3(0.75, 1.25, -8)
+    const projected = (scroll: number) => {
+      const { rect } = stageHandoff(from, to, scroll, 0, 1000)
+      frameStudioCamera(camera, rect, reference)
+      const p = sample.clone().project(camera)
+      return [p.x * rect.width, p.y * rect.height]
+    }
+    const start = projected(0)
+    for (const scroll of [300, 760, 1000, 500, 0]) projected(scroll).forEach((v, i) => expect(v).toBeCloseTo(start[i], 6))
   })
 
   it('moves from an elevated establishing shot to the exact hero camera without a velocity jump', () => {

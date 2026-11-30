@@ -1,16 +1,10 @@
 import { Box2, Color, Curve, ExtrudeGeometry, Path, Shape, TubeGeometry, Vector2, Vector3, type BufferGeometry, type ShapePath } from 'three'
 import type { SVGResult } from 'three/addons/loaders/SVGLoader.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { studioEnamelColor, studioPalette } from './studioMaterials'
+import { studioPalette } from './studioMaterials'
 
-export type EmblemPart = { geometry: BufferGeometry; color: Color; edge: Color }
+export type EmblemPart = { geometry: BufferGeometry; color: Color; edge: Color; gradient?: ShapePath }
 type PathStyle = { fill?: string; stroke?: string; strokeWidth?: number; fillOpacity?: number; strokeOpacity?: number }
-
-function enamelColor(source: Color) {
-  const tone = studioEnamelColor(source)
-  // Expand the separation between a mark and its plate under the key light.
-  return tone.multiplyScalar(tone.r)
-}
 
 class StrokeCurve extends Curve<Vector3> {
   constructor(private path: Path, private scale: number, private center: Vector2, private z: number) { super() }
@@ -46,13 +40,13 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
         geometry.rotateX(Math.PI)
         geometry.translate(-center.x * scale, center.y * scale, z + depth)
         toCreasedNormals(geometry, 0.5)
-        const source = style.fill?.startsWith('url(') ? new Color(accent).offsetHSL(0, 0, (layer % 3 - 1) * 0.045) : path.color
-        const color = enamelColor(source)
-        parts.push({ geometry, color, edge: color.clone().lerp(new Color(studioPalette.edge), 0.5) })
+        const gradient = style.fill?.startsWith('url(') ? path : undefined
+        const color = gradient ? new Color(accent) : path.color.clone()
+        parts.push({ geometry, color, edge: color.clone().lerp(new Color(studioPalette.edge), 0.15), gradient })
       }
     }
     if (style.stroke && style.stroke !== 'none' && (style.strokeOpacity ?? 1) > 0) {
-      const color = enamelColor(new Color(style.stroke))
+      const color = new Color(style.stroke)
       for (const sub of path.subPaths) {
         const points = sub.getPoints(12)
         const closed = sub.autoClose || points[0].distanceTo(points.at(-1)!) < 0.00001

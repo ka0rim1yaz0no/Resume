@@ -2,23 +2,21 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { inks } from '../data/inks'
 import { describe, expect, it } from 'vitest'
 import { Box3, BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
-import { cloneStudioMaterial, studioEnamelColor, studioPalette } from '../three/studioMaterials'
+import { cloneStudioMaterial, studioEdgeFinish } from '../three/studioMaterials'
 import { sampleSurface } from '../three/surfaceCloud'
 import { dockVisibility } from '../three/contentChoreography'
 
 describe('Consistent studio and surface dissolve', () => {
-  it('uses only the three reference inks throughout the stylesheets, wordmark and skill artwork', () => {
+  it('uses only the three reference inks in the interface and portfolio wordmark', () => {
     const swatches = new Set<string>(Object.values(inks))
     const files = [
       ...readdirSync('src').filter(name => name.endsWith('.css')).map(name => 'src/' + name),
       'src/components/silk-cursor.css', 'public/favicon.svg',
-      ...readdirSync('public/icons').filter(name => name.endsWith('.svg')).map(name => 'public/icons/' + name),
     ]
     for (const file of files) {
       const paint = readFileSync(file, 'utf8').match(/#(?:[a-f\d]{8}|[a-f\d]{6}|[a-f\d]{4}|[a-f\d]{3})\b/gi) ?? []
       for (const color of paint) expect(swatches.has(color.toLowerCase()), file + ' contains ' + color).toBe(true)
     }
-    expect(new Set(Object.values(studioPalette))).toEqual(swatches)
   })
   it('preserves authored colour and cached material maps while making an owned satin clone', () => {
     const colour = new Texture(), packed = new Texture()
@@ -27,7 +25,7 @@ describe('Consistent studio and surface dissolve', () => {
     expect(owned).not.toBe(source)
     expect(owned.map).toBe(colour)
     expect(owned.roughnessMap).toBeNull()
-    expect(owned.metalnessMap).toBeNull()
+    expect(owned.metalnessMap).toBe(packed)
     expect(owned.roughness).toBeGreaterThan(0.85)
     expect(owned.metalness).toBeLessThan(0.4)
     expect(owned.forceSinglePass).toBe(true)
@@ -40,31 +38,34 @@ describe('Consistent studio and surface dissolve', () => {
     expect(source.roughness).toBe(0.2)
     owned.dispose(); source.dispose(); colour.dispose(); packed.dispose()
   })
-  it('gives the laptop tangerine surfaces and paper edges while retaining its display and cached source', () => {
+  it('keeps laptop albedos and display pixels while softening the machined edges', () => {
     const hardware = new MeshStandardMaterial({ color: '#3a5945', name: 'Satin aluminum' })
     const display = new MeshStandardMaterial({ color: '#ddffee', name: 'Display pixels', map: new Texture() })
     const body = cloneStudioMaterial(hardware, 'project-laptop') as MeshStandardMaterial
     const edgeSource = new MeshStandardMaterial({ name: 'Machined edges' })
     const edge = cloneStudioMaterial(edgeSource, 'project-laptop') as MeshStandardMaterial
     const screen = cloneStudioMaterial(display, 'project-laptop') as MeshStandardMaterial
-    expect(body.color).toEqual(new Color(studioPalette.body))
-    expect(edge.color).toEqual(new Color(studioPalette.edge))
+    expect(body.color).toEqual(hardware.color)
+    expect(edge.color).toEqual(edgeSource.color)
+    expect(edge.roughness).toBe(studioEdgeFinish.roughness)
+    expect(screen.toneMapped).toBe(false)
     expect(edge.color.r).toBeGreaterThan(body.color.r)
     expect(hardware.color).toEqual(new Color('#3a5945'))
     expect(screen.color).toEqual(display.color)
     expect(screen.map).toBe(display.map)
     body.dispose(); screen.dispose(); edge.dispose(); edgeSource.dispose(); hardware.dispose(); display.map?.dispose(); display.dispose()
   })
-  it('keeps relief and lettering luminance before applying the three output inks', () => {
-    const luminance = (c: Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-    for (const hex of ['#86bfc5', '#e9dc75', '#c7d6ca', '#262626']) {
-      const source = new Color(hex), before = source.clone(), result = studioEnamelColor(source)
-      expect(result.r).toBe(result.g)
-      expect(result.g).toBe(result.b)
-      expect(luminance(result)).toBeCloseTo(luminance(source), 6)
-      expect(source).toEqual(before)
+  it('keeps the source albedo, engraving and normal maps of each interactive asset', () => {
+    const source = new MeshStandardMaterial({ color: '#3562c8', map: new Texture(), normalMap: new Texture() })
+    for (const id of ['systems-sculpture', 'project-laptop', 'workflow-board', 'react-js'] as const) {
+      const result = cloneStudioMaterial(source, id) as MeshStandardMaterial
+      expect(result.color).toEqual(source.color)
+      expect(result.map).toBe(source.map)
+      expect(result.normalMap).toBe(source.normalMap)
+      expect(result.roughness).toBeGreaterThan(0.9)
+      result.dispose()
     }
-    expect(luminance(studioEnamelColor(new Color('#e9dc75')))).toBeGreaterThan(luminance(studioEnamelColor(new Color('#262626'))) * 5)
+    source.map?.dispose(); source.normalMap?.dispose(); source.dispose()
   })
   it('samples normalized surfaces independently of the live camera-stage pose', () => {
     const rig = new Group(), normalized = new Group()

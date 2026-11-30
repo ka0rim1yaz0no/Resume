@@ -2,8 +2,8 @@ import { assetUrl } from './profile'
 import mobileModels from './mobileModels.json'
 
 export const modelRegistry = {
-  'systems-sculpture': { label: 'Connected systems', url: assetUrl('models/systems-sculpture.glb'), rotation: [0, -0.25, 0] as [number, number, number], scale: 3.7 },
-  'project-laptop': { label: 'Digital experiences', url: assetUrl('models/project-laptop.glb'), rotation: [0.08, -0.3, 0] as [number, number, number], scale: 3.7 },
+  'systems-sculpture': { label: 'Connected systems', url: assetUrl('models/systems-sculpture.glb'), rotation: [0.16, -0.48, 0] as [number, number, number], scale: 3.7 },
+  'project-laptop': { label: 'Digital experiences', url: assetUrl('models/project-laptop.glb'), rotation: [0.23, -0.52, 0] as [number, number, number], scale: 3.7 },
   'workflow-board': { label: 'Connected workflows', url: assetUrl('models/workflow-board.glb'), rotation: [0, -0.22, 0] as [number, number, number], scale: 3.6 },
   'react-js': { label: 'React.js', url: assetUrl('models/react-js.glb'), rotation: [0.05, -0.15, -0.08] as [number, number, number], scale: 3.6 },
 }

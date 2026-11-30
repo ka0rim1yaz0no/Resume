@@ -8,10 +8,10 @@ export function openingViewport(hero: StageRect, frame: StageRect, progress: num
   return { left: blend(hero.left, frame.left, dock), top: blend(hero.top, frame.top, dock) - lift, width: blend(hero.width, frame.width, dock), height: blend(hero.height, frame.height, dock) }
 }
 
-/** Keep the hero's pixel scale while showing the wider opening stage around it. */
-export function frameOpeningCamera(camera: PerspectiveCamera, viewport: StageRect, hero: StageRect) {
-  const width = Math.min(hero.width, viewport.width)
-  const height = Math.min(hero.height, viewport.height)
+/** A larger viewer reveals more of the set at the same pixels per world unit. */
+export function frameStudioCamera(camera: PerspectiveCamera, viewport: StageRect, reference: Pick<StageRect, 'width' | 'height'>) {
+  const width = Math.min(reference.width, viewport.width)
+  const height = Math.min(reference.height, viewport.height)
   const view = camera.view
   if (view?.enabled && camera.aspect === width / height && view.fullWidth === width && view.fullHeight === height && view.width === viewport.width && view.height === viewport.height) return
   camera.setViewOffset(width, height, (width - viewport.width) / 2, (height - viewport.height) / 2, viewport.width, viewport.height)

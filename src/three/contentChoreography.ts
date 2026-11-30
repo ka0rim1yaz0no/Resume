@@ -1,4 +1,4 @@
-import { blend, cinematicCamera, clamp, journeyPose, type StageRect } from './choreography'
+import { blend, cinematicCamera, clamp, journeyPose, studioCameraZ, type StageRect } from './choreography'
 
 export type ContentStage = 'film' | 'project' | 'experience' | 'skills' | 'education'
 export type Dock = { rect: StageRect; arrive: number; leave: number }
@@ -100,11 +100,11 @@ export function contentPose(route: ContentRoute, index: number, compact: boolean
   const leaving = route.from !== route.to && index === subjects[route.from]
   const stage = leaving ? route.from : route.to
   const film = stage === 'film' ? journeyPose(filmProgress, subjects.film, compact) : null
-  const pose = film ? { ...film, scale: film.scale * (compact ? 0.8 : 1) } : {
+  const pose = film ?? {
     x: 0, y: 0, z: 0, rx: stage === 'skills' ? 0.04 : 0.015,
     ry: stage === 'project' ? 0.14 : stage === 'skills' ? 0.1 : 0.12,
     rz: stage === 'skills' ? -0.04 : 0,
-    scale: stage === 'skills' ? 0.90 : stage === 'experience' ? 1.22 : stage === 'education' ? 1.7 : compact ? 1.10 : 0.99,
+    scale: stage === 'skills' ? 0.90 : stage === 'experience' ? 1.22 : stage === 'education' ? 1.7 : 1,
   }
   if (route.from === route.to) return { ...pose, weight: index === subjects[stage] ? 1 : 0 }
   const travel = compact ? 0.52 : 1
@@ -127,6 +127,6 @@ export function contentCamera(route: ContentRoute, compact: boolean, filmProgres
   }
   const a = dock(route.from), b = dock(route.to)
   const angle = between(0.36, 0.64, route.mix)
-  return { x: blend(a.x, b.x, angle), y: blend(a.y, b.y, angle), z: 6.9,
+  return { x: blend(a.x, b.x, angle), y: blend(a.y, b.y, angle), z: studioCameraZ,
     lookX: blend(a.lookX, b.lookX, angle), lookY: blend(a.lookY, b.lookY, angle), fov: 35 }
 }
