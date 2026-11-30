@@ -43,23 +43,25 @@
 .scene-dock-lights i:nth-child(3) { --segment: 2; }
 
 /* Wordmark and navigation */
-.site-header { background: var(--white); box-shadow: inset 0 -1px var(--tangerine); }
+.site-header { background: var(--black); box-shadow: inset 0 -1px var(--tangerine); }
 .site-header .nav-inner { border: 0; }
-.personal-wordmark { gap: 11px; color: var(--ink); }
+.personal-wordmark { gap: 11px; color: var(--white); }
 .personal-wordmark::before { content: none; }
 .personal-wordmark img { flex: none; width: 42px; height: 42px; }
 .personal-wordmark .wordmark-full-name { gap: 1px; font-size: 15px; line-height: 1.13; }
 .personal-wordmark .wordmark-full-name > span { color: inherit; font-size: inherit; font-weight: 800; }
 .personal-resume .navigation { gap: clamp(14px, 2vw, 30px); }
-.personal-resume .navigation a { color: var(--ink); font-size: 13px; font-weight: 650; }
+.personal-resume .navigation a { color: var(--white); font-size: 13px; font-weight: 650; }
+.personal-resume .navigation a:not(.nav-contact):is(:hover, [aria-current=location]) { color: var(--lime); }
+.site-header :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .personal-resume .navigation .nav-contact {
-  gap: 17px; padding: 0 18px; border-radius: 100px; background: var(--ink); color: var(--white); border-color: var(--ink);
+  gap: 17px; padding: 0 18px; border-radius: 100px; background: var(--lime); color: var(--black); border-color: var(--lime);
 }
 .personal-resume .navigation .nav-contact:is(:hover, [aria-current=location]) {
-  color: var(--ink); background: var(--lime); border-color: var(--ink);
+  color: var(--black); background: var(--white); border-color: var(--white);
 }
 .reading-progress { background: var(--tangerine); height: 3px; }
-.personal-resume .menu-toggle { border: 1px solid var(--ink); color: var(--ink); }
+.personal-resume .menu-toggle { border: 1px solid var(--white); background: var(--black); color: var(--white); }
 
 /* Cover: an oversize printed name alongside the interactive sculpture. */
 .resume-hero {
@@ -74,7 +76,7 @@
 .resume-hero .hero-copy { padding: 0; min-width: 0; }
 .resume-hero .hero-kicker {
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 clamp(18px, 2.1vw, 32px);
-  color: var(--white); font-size: 12px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase;
+  color: var(--black); font-size: 12px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase;
 }
 .hero-kicker::before { content: ''; width: 20px; height: 8px; background: var(--lime); transform: skewX(-24deg); }
 .hero-kicker .hero-location { display: inline-flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; color: inherit; }
@@ -85,34 +87,33 @@
 }
 .resume-hero h1 .given-names, .resume-hero h1 .given-names > span, .resume-hero h1 .family-name { display: block; white-space: nowrap; }
 .resume-hero h1 .given-names { color: var(--white); }
-.resume-hero h1 .family-name { color: var(--lime); }
+.resume-hero h1 .family-name { color: var(--black); }
 .resume-hero .specialty-line {
   margin: clamp(18px, 2.3vw, 32px) 0 0; padding: 0; border: 0; max-width: 34ch;
-  color: var(--white); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.48; font-weight: 620; letter-spacing: -.023em;
+  color: var(--black); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.48; font-weight: 620; letter-spacing: -.023em;
 }
 .resume-hero .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: 25px; }
 .resume-hero .hero-actions .button-primary {
-  min-height: 48px; gap: 16px; padding: 0 19px; background: var(--white); color: var(--tangerine);
-  border: 1px solid var(--white); border-radius: 99px; box-shadow: none;
+  min-height: 48px; gap: 16px; padding: 0 19px; background: var(--lime); color: var(--black);
+  border: 1px solid var(--black); border-radius: 99px; box-shadow: none;
 }
-.resume-hero .hero-actions .button-primary .icon { width: 16px; height: 16px; padding: 0; background: none; color: var(--tangerine); }
-.resume-hero .hero-actions .button-primary:hover { background: var(--lime); color: var(--tangerine); }
-.resume-hero .hero-actions .button-primary:hover .icon { color: var(--tangerine); }
-.resume-hero .hero-actions .text-link { color: var(--white); font-weight: 750; border-bottom-color: currentColor; gap: 12px; }
+.resume-hero .hero-actions .button-primary .icon { width: 16px; height: 16px; padding: 0; background: none; color: currentColor; }
+.resume-hero .hero-actions .button-primary:hover { background: var(--black); color: var(--lime); }
+.resume-hero .hero-actions .text-link { color: var(--black); font-weight: 750; border-bottom-color: currentColor; gap: 12px; }
 .hero-utilities { display: flex; align-items: center; flex-wrap: wrap; gap: 0 22px; margin: 10px 0 0; }
 .hero-utilities .resume-download, .hero-utilities .intro-replay { margin: 0; }
-.hero-utilities :is(.text-link,.intro-replay) { min-height: 36px; padding-block: 4px; font-size: 12px; font-weight: 620; color: var(--white); }
+.hero-utilities :is(.text-link,.intro-replay) { min-height: 36px; padding-block: 4px; font-size: 12px; font-weight: 620; color: var(--black); }
 .hero-utilities .icon { width: 13px; height: 13px; }
 .hero-utilities a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .resume-hero .hero-art {
   margin: 0; min-height: 0; overflow: clip; clip-path: none;
-  background: var(--white); color: var(--stage-ink); border: 1px solid var(--white); border-radius: 18px;
+  background: var(--white); color: var(--stage-ink); border: 1px solid var(--stage-border); border-radius: 18px;
   box-shadow: none;
 }
 .resume-hero .hero-art::before, .resume-hero .hero-art::after { content: none; }
 .resume-hero .art-coordinate-top {
   position: relative; inset: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 18px; border-bottom: 1px solid var(--stage-line); background: var(--tangerine); color: var(--white);
+  padding: 12px 18px; border-bottom: 1px solid var(--stage-line); background: var(--black); color: var(--white);
   font-weight: 650; font-size: 13px;
 }
 .object-count { color: var(--lime); font: 700 15px/1 var(--display); letter-spacing: .04em; }
@@ -134,14 +135,14 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
   padding: 6px 10px; background: var(--white); border-top: 1px solid var(--stage-line);
 }
-.resume-hero .model-controls { position: static; border: 0; border-radius: 0; background: transparent; padding: 0; color: var(--tangerine); }
+.resume-hero .model-controls { position: static; border: 0; border-radius: 0; background: transparent; padding: 0; color: var(--ink); }
 .resume-hero .model-controls .icon-button { flex: 0 0 44px; width: 44px; border-radius: 50%; }
-.resume-hero .model-controls .icon-button:hover { background: var(--lime); color: var(--tangerine); }
+.resume-hero .model-controls .icon-button:hover { background: var(--lime); color: var(--ink); }
 .resume-hero .model-selector { position: static; gap: 3px; }
 .resume-hero .model-selector button { min-height: 44px; border-radius: 99px; padding: 7px 10px; font-weight: 650; color: var(--stage-muted); }
 .resume-hero .model-selector button::before { display: none; }
-.resume-hero .model-selector button:hover { background: var(--tangerine); color: var(--white); }
-.resume-hero .model-selector button[aria-pressed=true] { background: var(--lime); color: var(--tangerine); }
+.resume-hero .model-selector button:hover { background: var(--black); color: var(--white); }
+.resume-hero .model-selector button[aria-pressed=true] { background: var(--lime); color: var(--black); }
 
 /* Three direct entry points into the résumé. */
 .portfolio-index { background: var(--white); border-bottom: 1px solid var(--soft-line); }
@@ -178,7 +179,7 @@
 .architecture-project::before { inset: 10px; border-color: var(--stage-line); border-radius: 9px; }
 .architecture-project .work-label { letter-spacing: .06em; }
 .architecture-project .work-open { border-radius: 50%; }
-.project-part { color: var(--white); background: var(--tangerine); }
+.project-part { color: var(--white); background: var(--black); }
 .resume-project-copy > h3 { font-weight: 750; font-size: clamp(27px, 2.55vw, 38px); line-height: 1.14; overflow-wrap: break-word; }
 .resume-project-copy > .section-label, .resume-project-copy > .text-link { color: var(--accent-strong); }
 .resume-project-copy .project-metadata { margin-block: 22px; }
@@ -191,17 +192,17 @@
 .experience-entry[data-active=true] { background: var(--white); border-top-color: var(--tangerine); box-shadow: inset 3px 0 var(--tangerine); }
 .experience-entry-heading h3 { font-size: clamp(23px, 2.55vw, 38px); line-height: 1.16; }
 .experience-entry li, .experience-description { color: var(--muted); font-size: 15px; font-weight: 570; line-height: 1.65; }
-.employment-status { background: var(--lime); color: var(--tangerine); border-color: transparent; border-radius: 99px; }
+.employment-status { background: var(--lime); color: var(--ink); border-color: transparent; border-radius: 99px; }
 .employment-status .status-dot { background: var(--tangerine); }
-.experience-logo, .education-logo { background: var(--white); border-color: var(--soft-line); box-shadow: none; }
+.experience-logo, .education-logo { border-color: var(--stage-border); box-shadow: none; }
 .experience-chapters button, .education-selector button { border-radius: 99px; }
-.experience-chapters button:not([aria-pressed=true]):hover { background: var(--tangerine); color: var(--white); }
+.experience-chapters button:not([aria-pressed=true]):hover { background: var(--tangerine); color: var(--black); }
 .education-selector button:not([aria-pressed=true]):hover { background: var(--surface-raised); color: var(--ink); }
 .internship-stat { background: var(--surface); box-shadow: none; border: 1px solid var(--line); border-radius: 10px; }
 .internship-stat .fact-number { color: var(--ink); font: 700 clamp(48px, 4.5vw, 72px)/1 var(--display); }
 
 .capabilities-section {
-  --surface: var(--tangerine);
+  --surface: var(--black);
   --surface-raised: var(--lime);
   --text: var(--white);
   --muted: var(--white);
@@ -223,7 +224,7 @@
 .skill-group h3 { margin-bottom: 4px; font-size: 20px; font-weight: 650; letter-spacing: -.035em; }
 .skill-group-description { color: var(--muted); margin-bottom: 16px; font-size: 12px; }
 .skill-group-count { font-size: 12px; font-variant-numeric: tabular-nums; }
-.skill-buttons button { color: var(--tangerine); min-height: 54px; gap: 8px; grid-template-columns: 27px minmax(0,1fr) 14px; border-radius: 7px; }
+.skill-buttons button { color: var(--black); min-height: 54px; gap: 8px; grid-template-columns: 27px minmax(0,1fr) 14px; border-radius: 7px; }
 .skill-buttons button .skill-name { font-weight: 700; font-size: 13px; }
 .skill-buttons button[aria-pressed=true], .skill-buttons button[aria-pressed=true] :is(.skill-name,.skill-selected-mark) { color: var(--ink); }
 .skill-buttons button[aria-pressed=true] { background: var(--lime); border-color: var(--lime); box-shadow: none; }
@@ -243,8 +244,9 @@
 .document-button:hover { color: var(--ink); background: var(--lime); border-color: var(--ink); }
 .credentials-section { background: var(--surface); border-color: var(--soft-line); }
 .credential-preview { border: 1px solid var(--soft-line); border-radius: 14px; box-shadow: none; }
-.credential-plate { --stage-ink: var(--white); --stage-muted: var(--white); background: var(--tangerine); border: 0; }
-.recognition-year { color: var(--lime); font-family: var(--display); letter-spacing: -.02em; }
+.credential-plate { --stage-ink: var(--black); --stage-muted: var(--black); background: var(--tangerine); border: 0; }
+.credential-plate .recognition-years > .is-active { color: var(--black); border-color: var(--black); }
+.recognition-year { color: var(--black); font-family: var(--display); letter-spacing: -.02em; }
 .credential-list { border-radius: 10px; overflow: clip; }
 .credential-list button[aria-pressed=true] { background: var(--lime); box-shadow: inset 3px 0 var(--tangerine); }
 .contact-section { position: relative; overflow: clip; background: var(--lime); color: var(--ink); }
@@ -261,7 +263,7 @@
 .contact-section .personal-signet { margin: 0; padding: 0; border: 0; }
 .contact-section .personal-signet img { width: 46px; height: 46px; }
 .contact-section .button-dark { border-radius: 99px; background: var(--ink); color: var(--white); box-shadow: none; }
-.contact-section .button-dark:hover { color: var(--ink); background: var(--white); }
+.contact-section .button-dark:hover { color: var(--ink); background: var(--white); border-color: var(--ink); }
 .contact-section .contact-email { border-color: currentColor; overflow-wrap: anywhere; }
 .site-footer { border-top: 0; }
 .footer-personal-name { color: var(--ink); font-weight: 750; }
@@ -271,21 +273,21 @@
 .studio-dialog .button-primary { border-radius: 99px; box-shadow: none; }
 :is(.model-explorer, .company-explorer, .school-explorer):focus-visible { outline-color: var(--lime); }
 .opening-sequence { background: var(--tangerine); }
-.opening-deck { --stage-muted: var(--white); background: var(--tangerine); color: var(--white); border-color: var(--tangerine); border-radius: 8px; }
-.opening-deck button { color: var(--white); background: var(--tangerine); border: 1px solid var(--white); border-radius: 99px; }
+.opening-deck { --stage-muted: var(--white); background: var(--black); color: var(--white); border-color: var(--black); border-radius: 8px; }
+.opening-deck button { color: var(--white); background: var(--black); border: 1px solid var(--white); border-radius: 99px; }
 .opening-deck button:focus-visible { outline-color: var(--lime); }
 .opening-deck button:hover { background: var(--lime); color: var(--ink); }
-.model-journey { --accent-strong: var(--tangerine); }
+.model-journey { --accent-strong: var(--ink); }
 .journey-panel h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: -.025em; }
 .journey-stop { border-radius: 7px; }
-.journey-stop[aria-pressed=true] { color: var(--tangerine); }
+.journey-stop[aria-pressed=true] { color: var(--ink); }
 
 @media (max-width: 1100px) {
   .hero-control-deck { justify-content: center; }
 }
 @media (max-width: 980px) {
   .site-header .personal-wordmark img { width: 37px; height: 37px; }
-  .personal-resume .header-navigation .navigation { background: var(--white); border-color: var(--soft-line); }
+  .personal-resume .header-navigation .navigation { background: var(--black); border-color: var(--tangerine); }
   .resume-hero { min-height: 0; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); gap: 24px; }
   .resume-hero h1 { font-size: clamp(58px, 9.4vw, 88px); }
   .hero-model-window { height: clamp(260px,38vw,410px); }

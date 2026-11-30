@@ -1,34 +1,35 @@
-/* Three spot colours shared by the print surfaces, controls and model stages. */
+/* Four spot colours for the portfolio interface. The artwork retains its source colours. */
 :root {
   --tangerine: #ee5001;
   --white: #fcffff;
   --lime: #cbfd03;
+  --black: #000000;
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --bg: var(--white);
   --surface: var(--white);
   --surface-deep: var(--tangerine);
   --surface-raised: var(--lime);
-  --text: var(--tangerine);
+  --text: var(--black);
   --muted: var(--text);
   --quiet: var(--text);
   --accent: var(--tangerine);
-  --accent-strong: var(--tangerine);
-  --line: var(--tangerine);
+  --accent-strong: var(--black);
+  --line: var(--black);
   --soft-line: var(--tangerine);
-  --ink: var(--tangerine);
+  --ink: var(--black);
   --on-ink: var(--white);
   --accent-fill: var(--lime);
   --accent-hover: var(--white);
-  --action: var(--tangerine);
-  --action-hover: var(--tangerine);
+  --action: var(--black);
+  --action-hover: var(--black);
   --success: var(--tangerine);
   --danger: var(--tangerine);
   --contact: var(--lime);
   --project-bg: var(--white);
   --stage-surface: var(--white);
-  --stage-ink: var(--tangerine);
+  --stage-ink: var(--black);
   --stage-muted: var(--stage-ink);
-  --stage-border: var(--tangerine);
+  --stage-border: var(--black);
   --stage-line: var(--tangerine);
   --panel: var(--white);
   --panel-border: var(--line);
@@ -119,7 +120,7 @@ h2 { font-weight: 700; }
 .project-part[aria-pressed=true] > span { border-color: var(--ink); }
 .project-part:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 3px; }
 .project-part:hover { border-color: var(--white); }
-.project-annotations path { stroke: var(--white); }
+.project-annotations path { stroke: var(--ink); }
 .project-annotations circle { fill: var(--tangerine); }
 .project-annotations path, .project-annotations circle { transition: stroke 240ms ease, fill 240ms ease; }
 .project-annotations g[data-selected=true] path { stroke: var(--accent-fill); }
@@ -156,7 +157,7 @@ h2 { font-weight: 700; }
 .experience-entry-heading h3 { font-weight: 700; letter-spacing: -.035em; }
 .experience-entry[data-active=true]::before { border-radius: 1px; }
 .experience-visual figcaption { color: var(--stage-ink); }
-.experience-role { color: var(--accent); }
+.experience-role { color: var(--ink); }
 .experience-meta, .experience-entry li::marker { color: var(--quiet); }
 .internship-stat { padding: 22px; background: var(--panel); border: 1px solid var(--panel-border); border-left: 3px solid var(--accent); border-radius: 6px; box-shadow: var(--panel-shadow); }
 .internship-stat strong { color: var(--text); font-size: 13px; font-weight: 650; }
@@ -226,7 +227,7 @@ h2 { font-weight: 700; }
 .studio-dialog { background: var(--bg); border-color: var(--tangerine); }
 .studio-dialog::backdrop { background: var(--tangerine); }
 .dialog-project-art.dialog-architecture { background: var(--stage-surface); border-color: var(--stage-border); }
-.diagram-meta, .diagram-note, .diagram-title { fill: var(--tangerine); }
+.diagram-meta, .diagram-note, .diagram-title { fill: var(--ink); }
 ::selection { background: var(--lime); color: var(--ink); }
 .skip-link { background: var(--accent-fill); color: var(--ink); }
 .hero-art::before { background: radial-gradient(ellipse, var(--white), transparent 65%); }

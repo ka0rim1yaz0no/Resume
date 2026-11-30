@@ -7,8 +7,9 @@ import { sampleSurface } from '../three/surfaceCloud'
 import { dockVisibility } from '../three/contentChoreography'
 
 describe('Consistent studio and surface dissolve', () => {
-  it('uses only the three reference inks in the interface and portfolio wordmark', () => {
+  it('uses the four interface colors independently of the artwork', () => {
     const swatches = new Set<string>(Object.values(inks))
+    expect(swatches).toEqual(new Set(['#ee5001', '#fcffff', '#cbfd03', '#000000']))
     const files = [
       ...readdirSync('src').filter(name => name.endsWith('.css')).map(name => 'src/' + name),
       'src/components/silk-cursor.css', 'public/favicon.svg',
