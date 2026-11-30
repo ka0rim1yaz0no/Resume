@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { project } from '../data/profile'
 import { projectLayers } from '../data/projectLayers'
 import { Icon } from '../components/Icon'
@@ -7,33 +7,43 @@ import { scrollToChapter } from '../hooks/useMotion'
 import { useMediaQuery } from '../hooks/usePreferences'
 import { createProjectTap, projectCardInView, projectPickRequest, projectPickSelected } from '../three/projectInteraction'
 
-export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
+export function FeaturedProject({ openDetails, staticViewer = false }: { openDetails: () => void; staticViewer?: boolean }) {
   const root = useRef<HTMLElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [selected, setSelected] = useState(0)
+  const [inspecting, setInspecting] = useState(false)
   const dockedControls = useMediaQuery('(max-width: 980px)')
   const [tap] = useState(createProjectTap)
+  const selectLayer = useCallback((index: number) => {
+    setSelected(index)
+    setInspecting(true)
+  }, [])
   useEffect(() => {
     const element = root.current
     if (!expanded || !element) return
     const selectPart = (event: Event) => {
       const index = (event as CustomEvent<number>).detail
-      if (Number.isInteger(index) && index >= 0 && index < projectLayers.length) setSelected(index)
+      if (Number.isInteger(index) && index >= 0 && index < projectLayers.length) selectLayer(index)
     }
     element.addEventListener(projectPickSelected, selectPart)
     return () => { element.removeEventListener(projectPickSelected, selectPart); tap.cancel() }
-  }, [expanded, tap])
-  useEffect(() => { window.dispatchEvent(new Event('model-explore')) }, [expanded, selected])
-  const close = () => { setExpanded(false); toggle.current?.focus({ preventScroll: true }) }
+  }, [expanded, selectLayer, tap])
+  useEffect(() => { window.dispatchEvent(new Event('model-explore')) }, [expanded, selected, inspecting])
+  const close = () => {
+    setExpanded(false)
+    setInspecting(false)
+    toggle.current?.focus({ preventScroll: true })
+  }
   const toggleModel = () => {
-    setExpanded(value => !value)
-    if (expanded || !toggle.current) return
+    if (expanded) { close(); return }
+    setExpanded(true)
+    if (!toggle.current) return
     const card = toggle.current.parentElement!, header = innerWidth <= 650 ? 76 : innerWidth <= 980 ? 84 : 100
     const paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!root.current?.closest('.motion-paused')
     const rect = card.getBoundingClientRect()
     const scene = card.querySelector<HTMLElement>('[data-scene="project"]')
-    if (projectCardInView(rect, header, innerHeight) && (paused || Number(scene?.style.getPropertyValue('--dock-lock')) > 0.98)) return
+    if (projectCardInView(rect, header, innerHeight) && (staticViewer || paused || Number(scene?.style.getPropertyValue('--dock-lock')) > 0.98)) return
     scrollToChapter(Math.max(0, scrollY + rect.top - header - 20), paused)
   }
   const layerControls = (
@@ -48,13 +58,13 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
         default: return
       }
       event.preventDefault()
-      setSelected(next)
+      selectLayer(next)
       event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-project-select]')[next]?.focus({ preventScroll: true })
     }}>
       {projectLayers.map((part, index) => (
         <button key={part.label} id={`project-part-${index}`} className={`project-part project-part-${index}`}
           data-project-select={index} aria-pressed={selected === index} aria-controls="project-layer-details"
-          tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)}>
+          tabIndex={selected === index ? 0 : -1} onClick={() => selectLayer(index)}>
           <span aria-hidden="true">{index + 1}</span>{part.label}
         </button>
       ))}
@@ -68,9 +78,10 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
         close()
       }
     }}>
-      <div className="resume-project-art architecture-project content-stage" data-project-exploded={expanded ? '1' : '0'} data-project-selected={selected}>
+      <div className="resume-project-art architecture-project content-stage" data-project-exploded={expanded ? '1' : '0'}
+        data-project-selected={selected} data-project-lifted={inspecting ? selected : undefined}>
         <span className="work-label">{project.label} · 2025</span>
-        <SceneWindow id="project-laptop" chapter="project" expanded={expanded} className="section-scene project-scene" />
+        <SceneWindow id="project-laptop" chapter="project" expanded={expanded && staticViewer} className="section-scene project-scene" />
         {expanded && <div className="project-part-picker" aria-hidden="true"
           onPointerDown={event => tap.begin(event, window.scrollY)} onPointerMove={event => tap.move(event)}
           onPointerUp={event => {

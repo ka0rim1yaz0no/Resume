@@ -198,17 +198,31 @@
   stroke: var(--black); stroke-width: 1.2; vector-effect: non-scaling-stroke;
 }
 .resume-project-art:not(:has([data-scene-ready=true])) + .project-annotations[aria-hidden=true] { display: none; }
+.project-poster-layers {
+  position: absolute; inset: 0; display: grid; place-items: center; container-type: size;
+}
+.project-poster-layers[data-ready=false] { visibility: hidden; }
+.project-poster-frame { position: relative; width: min(100cqw, calc(100cqh * 24 / 19)); aspect-ratio: 24 / 19; }
+.project-poster-frame img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: transform 360ms cubic-bezier(.25, .1, .25, 1);
+}
+.project-poster-frame img:nth-child(1) { object-position: center top; }
+.project-poster-frame img:nth-child(2) { object-position: center; z-index: 1; }
+.project-poster-frame img:nth-child(3) { object-position: center bottom; }
+.resume-project-art[data-project-lifted="0"] .project-poster-frame img:nth-child(1),
+.resume-project-art[data-project-lifted="1"] .project-poster-frame img:nth-child(2),
+.resume-project-art[data-project-lifted="2"] .project-poster-frame img:nth-child(3) { transform: translateY(-2.7%); }
+.motion-paused .project-poster-frame img { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .project-poster-frame img { transition: none; }
+}
 .personal-resume .resume-project-art.content-stage { max-height: calc(100svh - 144px); }
 @media (max-width: 980px) {
   .personal-resume .resume-project-art.content-stage { max-height: calc(100svh - 120px); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Keep the assembled still in place while a tapped 3D model is loading. */
-  .personal-resume:not(.motion-paused):has(> .cinematic-canvas[data-scene-status=active])
-    .resume-project-art[data-project-exploded="1"] .scene-poster {
-    content: url('/posters/project-laptop.webp');
-    transition-duration: 140ms;
-  }
+  .resume-project-art[data-project-exploded="1"] .scene-poster { transition-duration: 140ms; }
 }
 .resume-project-copy > h3 { font-weight: 750; font-size: clamp(27px, 2.55vw, 38px); line-height: 1.14; overflow-wrap: break-word; }
 .resume-project-copy > .section-label, .resume-project-copy > .text-link { color: var(--accent-strong); }

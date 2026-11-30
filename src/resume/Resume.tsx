@@ -25,6 +25,7 @@ export default function Resume() {
   const [paused, setPaused] = useState(false)
   const [menu, setMenu] = useState(false)
   const [projectOpen, setProjectOpen] = useState(false)
+  const [staticScene, setStaticScene] = useState(false)
   const [model, setModel] = useState<ModelId>('systems-sculpture')
   const [turn, setTurn] = useState(0)
   const [reset, setReset] = useState(0)
@@ -58,14 +59,14 @@ export default function Resume() {
         <a href="#skills"><span>Technical capabilities</span><strong>Explore the toolkit</strong><Icon name="arrow" /></a>
       </div></nav>
       <ModelJourney paused={paused || reduced} systemReduced={reduced} toggleMotion={() => setPaused(value => !value)} />
-      <FeaturedProject openDetails={() => setProjectOpen(true)} />
+      <FeaturedProject openDetails={() => setProjectOpen(true)} staticViewer={reduced || staticScene} />
       <Experience paused={paused || reduced} />
       <Capabilities />
       <About paused={paused || reduced} />
       <Credentials />
       <Contact />
     </main>
-    <ScrollExperience root={root} model={model} turn={turn} reset={reset} motion={!reduced && !paused} running={visible && !projectOpen && !menu} />
+    <ScrollExperience root={root} model={model} turn={turn} reset={reset} motion={!reduced && !paused} running={visible && !projectOpen && !menu} onStaticChange={setStaticScene} />
     <OpeningSequence disabled={reduced || paused} />
     <SilkCursor disabled={reduced || paused || projectOpen} />
     <footer className="site-footer container"><a className="footer-personal-name" href="#">{profile.name}<span>Information Technology · Web Development · Project Management</span></a><div><a href={profile.github} target="_blank" rel="noreferrer">GitHub <Icon name="arrow" /></a><button onClick={() => setPaused(value => !value)} disabled={reduced} aria-pressed={paused || reduced}>{reduced ? 'System reduced motion' : `Motion ${paused ? 'off' : 'on'}`}</button><a className="back-to-top" href="#">Back to top <Icon name="arrow" /></a><span>© {new Date().getFullYear()} {profile.fullName}</span></div></footer>

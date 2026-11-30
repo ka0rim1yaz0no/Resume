@@ -17,6 +17,7 @@ type SceneProps = {
   reset: number
   motion: boolean
   running: boolean
+  onStaticChange?: (unavailable: boolean) => void
 }
 
 export function ScrollExperience(props: SceneProps) {
@@ -47,7 +48,7 @@ export function ScrollExperience(props: SceneProps) {
   return enabled ? <SceneExperience {...props} /> : null
 }
 
-function SceneExperience({ root, model, turn, reset, motion, running }: SceneProps) {
+function SceneExperience({ root, model, turn, reset, motion, running, onStaticChange }: SceneProps) {
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [mobile] = useState(() => window.matchMedia('(max-width: 980px), (pointer: coarse)').matches)
@@ -61,6 +62,7 @@ function SceneExperience({ root, model, turn, reset, motion, running }: ScenePro
       return true
     } catch { return false }
   })
+  useEffect(() => { onStaticChange?.(!supported || failed) }, [onStaticChange, supported, failed])
   const error = useCallback(() => {
     setFailed(true)
     root.current?.querySelectorAll<HTMLElement>('[data-scene-ready]').forEach(element => { delete element.dataset.sceneReady })

@@ -225,7 +225,7 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     }
     if (id === 'project-laptop') {
       const presence = projectPresence(score.content.from, score.content.to, score.content.mix, score.content.amount)
-      projectAssembly.update(presence, compact, score.projectMotion.weights)
+      projectAssembly.update(presence, compact, score.projectMotion.weights, score.projectMotion.lifts)
       const selected = MathUtils.clamp(Number(projectAnchor.parentElement?.dataset.projectSelected || 0), 0, 2)
       projectHighlight?.update(selected, score.projectExplosion * presence, delta, motion && presence > 0.001)
       const tap = score.projectMotion.impact * presence
@@ -245,7 +245,8 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
       shadow.current.material.uniforms.uVisibility.value = solid * contact
       if (chassis) {
         shadow.current.position.subVectors(chassis.object.position, chassis.position).multiplyScalar(normalized.scale)
-        shadow.current.position.y += normalized.bounds.min.y - 0.025
+        // The inspection lift raises the tray above its existing contact shadow.
+        shadow.current.position.y += normalized.bounds.min.y - 0.025 - chassis.liftY * normalized.scale
       }
     }
     normalized.materials.forEach(({ material, opacity }) => { material.opacity = opacity * solid })
@@ -642,6 +643,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
       score.projectMotion.update(expanded, motion && ready && score.active && presence > 0, delta)
     }
     score.projectExplosion = score.projectMotion.amount * presence
+    const liftedPart = Number(nodes.project?.dataset.projectLifted ?? -1)
+    score.projectMotion.updateLift(liftedPart, motion && ready && score.active && presence > 0, delta)
     nodes.companies.forEach(element => {
       const view = score.organizationExploration[Number(element.dataset.organizationExplorer)]
       view.yaw = damp(view.yaw, Number(element.dataset.yaw || 0))
@@ -676,7 +679,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     diagnostics.current.frames++
     const canAnimate = ready && motion && running && (score.active || silkOnScreen)
     const landing = !inContent && score.handoff < 1 && landingLight > silkRest + 0.001
-    const changing = openingActive || landing || score.skillMix < 0.999 || score.projectMotion.active
+    const changing = openingActive || landing || score.skillMix < 0.999 || score.projectMotion.active || score.projectMotion.lifting
     const settling = performance.now() - lastInput.current < 1000
     const state = canAnimate && (changing || settling) ? 'active' : 'idle'
     if (gl.domElement.dataset.renderState !== state) gl.domElement.dataset.renderState = state

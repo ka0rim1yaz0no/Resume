@@ -20,15 +20,37 @@ describe('Explorable project layers', () => {
     render(<FeaturedProject openDetails={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Separate laptop/ }))
     const controls = screen.getByRole('group', { name: 'Project architecture layers' })
-    expect(controls.closest('[data-project-exploded="1"]')).not.toBeNull()
+    const viewer = controls.closest('[data-project-exploded="1"]')
+    expect(viewer).not.toHaveAttribute('data-project-lifted')
     const buttons = within(controls).getAllByRole('button')
     expect(buttons).toHaveLength(projectLayers.length)
     projectLayers.forEach((layer, index) => expect(buttons[index]).toHaveAccessibleName(layer.label))
+    fireEvent.click(buttons[0])
+    expect(viewer).toHaveAttribute('data-project-lifted', '0')
     const db = within(controls).getByRole('button', { name: 'Database' })
     fireEvent.click(db)
+    expect(viewer).toHaveAttribute('data-project-lifted', '2')
     expect(screen.getByRole('region', { name: 'Database' })).toHaveTextContent('PostgreSQL')
     fireEvent.keyDown(db, { key: 'Escape' })
     expect(controls).not.toBeInTheDocument()
+    expect(viewer).not.toHaveAttribute('data-project-lifted')
+  })
+
+  it('uses one layered image for the static viewer and recovers the exploded still if it fails', () => {
+    const { container } = render(<FeaturedProject openDetails={vi.fn()} staticViewer />)
+    fireEvent.click(screen.getByRole('button', { name: /Separate laptop/ }))
+    const layers = container.querySelectorAll<HTMLImageElement>('.project-poster-frame img')
+    expect(layers).toHaveLength(3)
+    expect(new Set([...layers].map(image => image.src)).size).toBe(1)
+    fireEvent.load(layers[0])
+    expect(container.querySelector('.project-poster-layers')).toHaveAttribute('data-ready', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Backend' }))
+    expect(container.querySelector('.resume-project-art')).toHaveAttribute('data-project-lifted', '1')
+    fireEvent.click(screen.getByRole('button', { name: /Reassemble project/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Separate laptop/ }))
+    fireEvent.error(container.querySelector('.project-poster-frame img')!)
+    expect(container.querySelector('.project-scene > img')).toHaveAttribute('src', '/posters/project-laptop-open.webp')
+    expect(screen.getByRole('region', { name: 'Backend' })).toBeInTheDocument()
   })
 
   it('synchronizes mesh selections with the buttons and explanations only while open', () => {
@@ -40,6 +62,7 @@ describe('Explorable project layers', () => {
       expect(screen.getByRole('button', { name: projectLayers[index].label })).toHaveAttribute('aria-pressed', 'true')
       expect(within(screen.getByRole('region', { name: projectLayers[index].label })).getByRole('heading', { name: projectLayers[index].title })).toBeInTheDocument()
       expect(container.querySelector('[data-project-selected]')).toHaveAttribute('data-project-selected', String(index))
+      expect(container.querySelector('[data-project-lifted]')).toHaveAttribute('data-project-lifted', String(index))
     }
     fireEvent(scene, new CustomEvent(projectPickSelected, { detail: 9, bubbles: true }))
     expect(container.querySelector('[data-project-selected]')).toHaveAttribute('data-project-selected', '1')
@@ -78,6 +101,7 @@ describe('Explorable project layers', () => {
     const tab = screen.getByRole('button', { name: 'API layer' })
     fireEvent.keyDown(tab, { key: 'ArrowRight' })
     expect(screen.getByRole('button', { name: 'Backend' })).toHaveFocus()
+    expect(document.querySelector('[data-project-lifted]')).toHaveAttribute('data-project-lifted', '1')
     expect(screen.getByRole('region', { name: 'Backend' })).toHaveTextContent('Node.js')
     fireEvent.keyDown(screen.getByRole('button', { name: 'Backend' }), { key: 'End' })
     expect(screen.getByRole('region', { name: 'Database' })).toHaveTextContent('PostgreSQL')
@@ -122,6 +146,51 @@ describe('Explorable project layers', () => {
 })
 
 describe('Magnetic laptop assembly', () => {
+  it('glides between the physical parts and restores every pivot when the laptop closes', () => {
+    const root = new Group()
+    for (let i = 0; i < 3; i++) {
+      const part = new Group()
+      part.userData.projectPiece = i
+      part.position.set(i, i + 1, -i)
+      root.add(part)
+    }
+    const rig = bindProjectAssembly(root), motion = createProjectMotion()
+    motion.update(true, false, 0)
+    const draw = (selected: number, delta = 1 / 60, animate = true) => {
+      motion.updateLift(selected, animate, delta)
+      rig.update(1, true, motion.weights, motion.lifts)
+    }
+    draw(-1)
+    const neutral = root.children.map(part => part.position.clone())
+    for (const selected of [0, 1, 2]) {
+      const before = root.children.map(part => part.position.y)
+      draw(selected, 8)
+      expect(root.children.map(part => part.position.y)).toEqual(before)
+      for (let f = 0; f < 6; f++) draw(selected)
+      expect(motion.lifts[selected]).toBeGreaterThan(0)
+      expect(motion.lifts[selected]).toBeLessThan(1)
+      if (selected > 0) expect(motion.lifts[selected - 1]).toBeGreaterThan(0)
+      for (let f = 0; f < 60; f++) draw(selected)
+      expect(motion.lifting).toBe(false)
+      root.children.forEach((part, i) => {
+        if (i === selected) {
+          expect(part.position.y - neutral[i].y).toBeCloseTo(rig.parts[i].liftY)
+          expect(rig.parts[i].liftY).toBeGreaterThan(0.1)
+          expect([part.position.x, part.position.z]).toEqual([neutral[i].x, neutral[i].z])
+        } else expect(part.position).toEqual(neutral[i])
+      })
+    }
+    draw(0); draw(0, 0.04)
+    const interrupted = [...motion.lifts]
+    draw(1)
+    expect(motion.lifts).toEqual(interrupted)
+    draw(1, 0, false)
+    expect(motion.lifts).toEqual([0, 1, 0])
+    motion.update(false, false, 0)
+    rig.update(1, true, motion.weights, motion.lifts)
+    expect(rig.parts.every(part => part.liftY === 0 && part.object.position.equals(part.position))).toBe(true)
+  })
+
   it('releases each joint in reverse docking order and glides to the exact exploded pose', () => {
     const motion = createProjectMotion()
     motion.update(true, true, 12)
