@@ -5,6 +5,17 @@ const smooth = (start: number, end: number, value: number) => {
 }
 
 export const blend = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** The last pull accelerates into a joint, followed by a short damped recoil. */
+export function magneticPull(progress: number) {
+  const t = clamp(progress)
+  return t * t * (2 - t)
+}
+
+export function magneticRebound(t: number) {
+  return t > 0 && t < 1 ? Math.sin(3 * Math.PI * t) * (1 - t) ** 2 : 0
+}
+
 export type StageRect = { left: number; top: number; width: number; height: number }
 export const studioCameraZ = 6.7
 

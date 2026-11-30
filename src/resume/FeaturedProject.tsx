@@ -33,7 +33,12 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
   }
   return <section ref={root} id="project" className="section work-section" aria-labelledby="project-title"><div className="container">
     <div className="section-heading" data-reveal><div><p className="section-label">Featured project</p><h2 id="project-title">Inside the Sta. Lucia LMS.</h2></div><p className="section-intro">Explore the API, backend, and database behind a learning platform for course materials, assignments, and grades.</p></div>
-    <article className="resume-project">
+    <article className="resume-project" onKeyDown={event => {
+      if (expanded && event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      }
+    }}>
       <div className="resume-project-art architecture-project content-stage" data-project-exploded={expanded ? '1' : '0'} data-project-selected={selected}>
         <span className="work-label">{project.label} · 2025</span>
         <SceneWindow id="project-laptop" chapter="project" expanded={expanded} className="section-scene project-scene" />
@@ -50,7 +55,6 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
         <div className="project-annotations" hidden={!expanded}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{projectLayers.map((part, index) => <g key={part.label} data-selected={selected === index}><path data-project-leader={index} /><circle data-project-dot={index} r="0.8" /></g>)}</svg>
           <div role="group" aria-label="Project architecture layers" onKeyDown={event => {
-            if (event.key === 'Escape') { close(); return }
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : ['ArrowRight', 'ArrowDown'].includes(event.key) ? (selected + 1) % 3 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? (selected + 2) % 3 : -1
             if (next < 0) return
             event.preventDefault(); setSelected(next)

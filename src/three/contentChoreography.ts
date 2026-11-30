@@ -101,7 +101,7 @@ export function contentPose(route: ContentRoute, index: number, compact: boolean
   const stage = leaving ? route.from : route.to
   const film = stage === 'film' ? journeyPose(filmProgress, subjects.film, compact) : null
   const pose = film ?? {
-    x: 0, y: 0, z: 0, rx: stage === 'skills' ? 0.04 : 0.015,
+    x: 0, y: stage === 'project' ? 0.16 : 0, z: 0, rx: stage === 'skills' ? 0.04 : 0.015,
     ry: stage === 'project' ? 0.14 : stage === 'skills' ? 0.1 : 0.12,
     rz: stage === 'skills' ? -0.04 : 0,
     scale: stage === 'skills' ? 0.90 : stage === 'experience' ? 1.22 : stage === 'education' ? 1.7 : 1,

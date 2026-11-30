@@ -6,7 +6,7 @@ import { FeaturedProject } from '../resume/FeaturedProject'
 import { project } from '../data/profile'
 import { projectLayers } from '../data/projectLayers'
 import mobileModels from '../data/mobileModels.json'
-import { bindProjectAssembly, projectPartPose, projectPresence } from '../three/projectAssembly'
+import { bindProjectAssembly, createProjectMotion, projectPartPose, projectPresence } from '../three/projectAssembly'
 import { projectPickSelected } from '../three/projectInteraction'
 
 vi.mock('../hooks/useMotion', () => ({ scrollToChapter: vi.fn() }))
@@ -65,7 +65,12 @@ describe('Explorable project layers', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Backend' }), { key: 'End' })
     expect(screen.getByRole('region', { name: 'Database' })).toHaveTextContent('PostgreSQL')
     fireEvent.keyDown(screen.getByRole('button', { name: 'Database' }), { key: 'Escape' })
-    expect(screen.getByRole('button', { name: /Separate laptop/ })).toHaveFocus()
+    const toggle = screen.getByRole('button', { name: /Separate laptop/ })
+    expect(toggle).toHaveFocus()
+    fireEvent.click(toggle)
+    fireEvent.keyDown(toggle, { key: 'Escape' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveFocus()
   })
 
   it('preserves normal laptop poses outside the featured project and restores every pivot exactly', () => {
@@ -95,6 +100,52 @@ describe('Explorable project layers', () => {
       expect(json.materials.some((material: { name: string }) => /Cut/.test(material.name))).toBe(false)
       expect(glb.byteLength).toBeLessThan(file.includes('/mobile/') ? 220000 : 450000)
       expect(pieces.map((node: { extras: { projectPiece: number } }) => node.extras.projectPiece).sort()).toEqual([0, 1, 2])
+    }
+  })
+})
+
+describe('Magnetic laptop return', () => {
+  const closeAt = (elapsed: number) => {
+    const motion = createProjectMotion()
+    motion.update(true, false, 0)
+    motion.update(false, true, 8)
+    motion.update(false, true, elapsed)
+    return motion
+  }
+
+  it('seats the chassis, deck, and display in order with a damped contact at each joint', () => {
+    for (const [index, contact] of [[2, 0.44], [1, 0.53], [0, 0.62]]) {
+      expect(closeAt(contact - 0.14).weights[index]).toBeGreaterThan(0.09)
+      expect(closeAt(contact).weights[index]).toBeCloseTo(0, 8)
+      const first = closeAt(contact + 0.03).weights[index], second = closeAt(contact + 0.09).weights[index]
+      expect(first).toBeLessThan(0)
+      expect(second).toBeGreaterThan(0)
+      expect(second).toBeLessThan(-first)
+      expect(closeAt(contact + 0.201).weights[index]).toBe(0)
+    }
+    expect(closeAt(0.54).impact).toBe(0)
+    expect(closeAt(0.65).impact).toBeGreaterThan(0.5)
+    expect(closeAt(0.71).impact).toBeLessThan(0)
+    expect(closeAt(0.83)).toMatchObject({ weights: [0, 0, 0], amount: 0, impact: 0, active: false })
+  })
+
+  it('reverses from the rendered pose, handles idle frames, and respects an immediate close', () => {
+    for (const time of [0.18, 0.46, 0.65]) {
+      const motion = closeAt(time)
+      const snapshot = () => [...motion.weights, motion.amount, motion.impact]
+      const closing = snapshot()
+      motion.update(true, true, 3)
+      expect(snapshot()).toEqual(closing)
+      motion.update(true, true, 0.075)
+      const reopening = snapshot()
+      motion.update(false, true, 2)
+      expect(snapshot()).toEqual(reopening)
+      motion.update(false, false, 0)
+      expect(motion).toMatchObject({ weights: [0, 0, 0], amount: 0, impact: 0, active: false })
+      motion.update(true, true, 2)
+      expect(motion.weights).toEqual([0, 0, 0])
+      motion.update(true, true, 2)
+      expect(motion).toMatchObject({ weights: [1, 1, 1], amount: 1, impact: 0, active: false })
     }
   })
 })

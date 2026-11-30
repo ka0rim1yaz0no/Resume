@@ -1,16 +1,73 @@
 import type { Euler, Mesh, Object3D, Vector3 } from 'three'
-import { clamp } from './choreography'
+import { blend, clamp, magneticPull, magneticRebound } from './choreography'
 import { contentWeight, type ContentStage } from './contentChoreography'
 
 const ease = (value: number) => { const t = clamp(value); return t ** 3 * (t * (t * 6 - 15) + 10) }
 const paths = [
-  { offset: [-0.10, 0.95, -0.36], rotation: [-0.12, -0.08, -0.02], delay: 0 },
-  { offset: [0.10, 0.32, 0.28], rotation: [0.10, 0.035, 0.015], delay: 0.08 },
-  { offset: [-0.06, -0.48, 0.06], rotation: [0.025, -0.025, -0.01], delay: 0.14 },
+  { offset: [-0.10, 0.95, -0.36], rotation: [-0.12, -0.08, -0.02], delay: 0, contact: 0.62 },
+  { offset: [0.10, 0.32, 0.28], rotation: [0.10, 0.035, 0.015], delay: 0.08, contact: 0.53 },
+  { offset: [-0.06, -0.33, 0.06], rotation: [0.025, -0.025, -0.01], delay: 0.14, contact: 0.44 },
 ] as const
 
-export function projectPartPose(index: number, expansion: number, compact: boolean) {
-  const path = paths[index], progress = ease((expansion - path.delay) / (1 - path.delay)), travel = compact ? 0.88 : 1
+const separation = (index: number, expansion: number) => ease((expansion - paths[index].delay) / (1 - paths[index].delay))
+const reboundDuration = 0.20
+const finalContact = Math.max(...paths.map(path => path.contact))
+const recoilWeights = paths.map(path => 0.047 / Math.hypot(...path.offset))
+
+/** A click or Escape starts from the current physical pose, including when a
+ * visitor reverses mid-flight. Scrolling controls the viewer's presence separately. */
+export function createProjectMotion() {
+  const origins = [0, 0, 0]
+  let target = false, elapsed = 0, startAmount = 0, startImpact = 0
+  const motion = {
+    weights: [0, 0, 0], amount: 0, impact: 0, active: false,
+    update(expanded: boolean, animate: boolean, delta: number) {
+      if (expanded !== target) {
+        target = expanded
+        elapsed = 0
+        startAmount = motion.amount
+        startImpact = motion.impact
+        for (let i = 0; i < paths.length; i++) origins[i] = motion.weights[i]
+        motion.active = true
+      } else if (motion.active) {
+        elapsed += Math.max(0, delta)
+      } else {
+        return
+      }
+      // The first demand frame can include seconds of idle time. The clock
+      // starts at the toggle, then uses frame deltas only while in flight.
+      const done = expanded ? Math.exp(-7 * elapsed) < 0.0001 : elapsed >= finalContact + reboundDuration
+      if (!animate || done) {
+        motion.amount = Number(expanded)
+        motion.weights.fill(motion.amount)
+        motion.impact = 0
+        motion.active = false
+        return
+      }
+      const residual = startImpact * (1 - ease(elapsed / reboundDuration))
+      if (expanded) {
+        const open = 1 - Math.exp(-7 * elapsed)
+        motion.amount = blend(startAmount, 1, open)
+        for (let i = 0; i < paths.length; i++) motion.weights[i] = blend(origins[i], 1, separation(i, open))
+        motion.impact = residual
+        return
+      }
+      motion.amount = startAmount * (1 - ease(elapsed / finalContact))
+      for (let i = 0; i < paths.length; i++) {
+        const contact = paths[i].contact
+        const glide = ease(elapsed / (contact - 0.095))
+        const pull = magneticPull(1 + (elapsed - contact) / 0.14)
+        const recoil = magneticRebound((elapsed - contact) / reboundDuration)
+        motion.weights[i] = origins[i] * (1 - (0.90 * glide + 0.10 * pull) - recoil * recoilWeights[i])
+      }
+      motion.impact = residual + Math.max(0, origins[0]) * magneticRebound((elapsed - finalContact) / reboundDuration)
+    },
+  }
+  return motion
+}
+
+export function projectPartPose(index: number, expansion: number, compact: boolean, weight = 1) {
+  const path = paths[index], progress = separation(index, expansion) * weight, travel = compact ? 0.88 : 1
   if (progress === 0) return { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }
   return { x: path.offset[0] * progress * travel, y: path.offset[1] * progress * travel, z: path.offset[2] * progress * travel,
     rx: path.rotation[0] * progress, ry: path.rotation[1] * progress, rz: path.rotation[2] * progress }
@@ -32,15 +89,17 @@ export function bindProjectAssembly(root: Object3D) {
     }
   })
   let previous = -1, previousCompact = false
+  const full = [1, 1, 1], previousWeights = [...full]
   return {
     parts,
-    update(expansion: number, compact: boolean) {
+    update(expansion: number, compact: boolean, weights: readonly number[] = full) {
       if (!parts.length) return
-      if (expansion === previous && compact === previousCompact) return
+      if (expansion === previous && compact === previousCompact && weights.every((weight, i) => weight === previousWeights[i])) return
       previous = expansion; previousCompact = compact
-      caps.forEach(cap => { cap.visible = expansion > 0.001 })
+      caps.forEach(cap => { cap.visible = expansion > 0.001 && weights.some(weight => Math.abs(weight) > 0.001) })
       for (const part of parts) {
-        const pose = projectPartPose(part.index, expansion, compact)
+        previousWeights[part.index] = weights[part.index]
+        const pose = projectPartPose(part.index, expansion, compact, weights[part.index])
         part.object.position.set(part.position.x + pose.x, part.position.y + pose.y, part.position.z + pose.z)
         part.object.rotation.set(part.rotation.x + pose.rx, part.rotation.y + pose.ry, part.rotation.z + pose.rz)
         part.object.updateMatrix()

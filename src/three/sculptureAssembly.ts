@@ -1,4 +1,4 @@
-import { blend, clamp, type StageRect } from './choreography'
+import { blend, clamp, magneticPull, magneticRebound, type StageRect } from './choreography'
 
 const ease = (start: number, end: number, value: number) => {
   const t = clamp((value - start) / (end - start))
@@ -43,22 +43,16 @@ export const openingPhase = (opening: number) => {
   return t < 0.5 ? 'gathering' : t < finalContact ? 'magnetizing' : t <= openingDockStart ? 'assembled' : 'landing'
 }
 
-function contactRebound(sinceContact: number) {
-  const t = sinceContact / reboundDuration
-  return t > 0 && t < 1 ? Math.sin(3 * Math.PI * t) * (1 - t) ** 2 : 0
-}
-
 export function assemblyPose(index: number, opening: number, jointX = 0, jointY = 0, viewport?: Pick<StageRect, 'width' | 'height'> | null) {
   const piece = pieces[index]
   const t = 1 - clamp(opening)
   // The last tenth of travel accelerates into the joint. A short recoil along
   // that same line carries the impact through both the pivot and its tilt.
   const approach = ease(piece.start, piece.end - 0.05, t)
-  const pull = clamp(1 + (t - piece.end) / 0.06)
-  const lock = pull * pull * (2 - pull)
+  const lock = magneticPull(1 + (t - piece.end) / 0.06)
   const arrive = 0.90 * approach + 0.10 * lock
   let remaining = 1 - arrive, tilt = remaining
-  const recoil = contactRebound(t - piece.end)
+  const recoil = magneticRebound((t - piece.end) / reboundDuration)
   if (recoil) {
     const travelPx = viewport ? Math.hypot((piece.edge[0] - jointX) * viewport.width, (piece.edge[1] - jointY) * viewport.height) / 2 : 0
     remaining -= recoil * Math.min(0.03, 4.3 / Math.max(1, travelPx))
@@ -77,7 +71,7 @@ export function assemblyPose(index: number, opening: number, jointX = 0, jointY 
 
 /** Final seating impulse, measured in CSS pixels in the opening viewer. */
 export function magneticShake(opening: number, shortSide: number) {
-  return contactRebound(1 - clamp(opening) - finalContact) * Math.min(4.2, shortSide * 0.0085)
+  return magneticRebound((1 - clamp(opening) - finalContact) / reboundDuration) * Math.min(4.2, shortSide * 0.0085)
 }
 
 export function assemblyTurn(opening: number) {
