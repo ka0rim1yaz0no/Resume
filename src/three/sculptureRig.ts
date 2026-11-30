@@ -38,7 +38,7 @@ export function bindSculptureAssembly(root: Object3D) {
         point.copy(piece.position).applyMatrix4(localToEye)
         const jointDepth = point.z
         point.applyMatrix4(camera.projectionMatrix)
-        const pose = assemblyPose(piece.index, opening, point.x, point.y)
+        const pose = assemblyPose(piece.index, opening, point.x, point.y, camera.view)
         const depth = jointDepth + pose.z
         // Intersect the projected flight path with the piece's own depth
         // plane, then put the physical pivot back in its parent's space.

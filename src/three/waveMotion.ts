@@ -33,7 +33,7 @@ export function heroScrollWave(glow: number, departure: number, progress: number
 
 export function openingDust(opening: number) {
   const time = 1 - opening
-  return smooth(0.06, 0.28, time) * (1 - smooth(lastContact + 0.01, 0.88, time)) * 0.47
+  return smooth(0.06, 0.28, time) * (1 - smooth(lastContact + 0.01, openingDockStart, time)) * 0.47
 }
 
 export const transferEnergy = (progress: number) => progress > 0 && progress < 1 ? Math.sin(progress * Math.PI) ** 2 : 0

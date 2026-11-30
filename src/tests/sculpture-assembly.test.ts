@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from 'three'
-import { assemblyPieceCount, assemblyPose, assemblyTurn, magneticShake, openingCompanion, openingContacts, openingPhase } from '../three/sculptureAssembly'
+import { assemblyPieceCount, assemblyPose, assemblySettledAt, assemblyTurn, magneticShake, openingCompanion, openingContacts, openingDockStart, openingPhase, openingTiming } from '../three/sculptureAssembly'
 import { bindSculptureAssembly } from '../three/sculptureRig'
 import { openingCamera } from '../three/choreography'
 import { createSceneFramer } from '../three/cameraFraming'
@@ -94,12 +94,25 @@ describe('Sculpture assembly', () => {
     expect(assemblyPose(6, 0.25)).toEqual({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, assembled: 1 })
   })
 
-  it('settles the magnetic impact before docking', () => {
-    for (const p of [0, 0.1, 0.22, 0.4, 0.8, 1]) expect(magneticShake(p, false)).toEqual({ x: 0, y: 0 })
-    expect(Math.abs(magneticShake(0.308, false).x)).toBeGreaterThan(0.01)
-    for (let step = 0; step <= 100; step++) {
-      const shake = magneticShake(step / 100, false)
-      expect(Math.hypot(shake.x, shake.y)).toBeLessThan(0.028)
+  it.each([{ width: 296, height: 639 }, { width: 1920, height: 1080 }])('snaps each piece past its joint by just a few pixels, then seats it', viewport => {
+    const x = 0.12, y = -0.085
+    for (let index = 0; index < assemblyPieceCount; index++) {
+      const pose = (time: number) => assemblyPose(index, 1 - time, x, y, viewport)
+      const contact = openingContacts.find(time => pose(time).assembled > 1 - 1e-10)!
+      const midway = pose(contact - 0.03).assembled
+      expect(1 - midway).toBeGreaterThan(1.4 * (midway - pose(contact - 0.06).assembled))
+      const origin = pose(0)
+      const axis = new Vector3((origin.x - x) * viewport.width / 2, (origin.y - y) * viewport.height / 2).normalize()
+      const offset = (time: number) => {
+        const p = pose(time)
+        return ((p.x - x) * viewport.width * axis.x + (p.y - y) * viewport.height * axis.y) / 2
+      }
+      const first = offset(contact + 0.008), second = offset(contact + 0.026)
+      expect(first).toBeLessThan(-1)
+      expect(first).toBeGreaterThan(-3.3)
+      expect(second).toBeGreaterThan(0)
+      expect(second).toBeLessThan(-first)
+      expect(pose(contact + 0.056)).toEqual({ x, y, z: 0, rx: 0, ry: 0, rz: 0, assembled: 1 })
     }
   })
 
@@ -108,7 +121,20 @@ describe('Sculpture assembly', () => {
       for (let index = 0; index < assemblyPieceCount; index++) {
         expect(assemblyPose(index, 0.25, 0.3, -0.2)).toEqual({ x: 0.3, y: -0.2, z: 0, rx: 0, ry: 0, rz: 0, assembled: 1 })
       }
-      expect(magneticShake(0.23, compact)).toEqual({ x: 0, y: 0 })
+      const timing = openingTiming(compact), dock = timing.motionDuration * openingDockStart
+      const release = dock + timing.duration - timing.motionDuration
+      const stationary = timing.motionDuration * assemblySettledAt
+      expect(release - stationary).toBeGreaterThan(1)
+      expect(release - stationary).toBeLessThan(1.3)
+      for (const elapsed of [dock, dock + 0.5, release - 0.001]) {
+        expect(timing.playhead(elapsed)).toBe(dock)
+        const opening = 1 - timing.playhead(elapsed) / timing.motionDuration
+        expect(openingPhase(opening)).toBe('assembled')
+        expect(magneticShake(opening, compact ? 366 : 778)).toBe(0)
+        expect(openingCamera(opening, compact)).toEqual(openingCamera(1 - openingDockStart, compact))
+      }
+      expect(timing.playhead(release + 0.03)).toBeCloseTo(dock + 0.03, 8)
+      expect(timing.playhead(timing.duration + 1)).toBeCloseTo(timing.motionDuration, 8)
     }
     expect(openingPhase(0.8)).toBe('gathering')
     expect(openingPhase(0.35)).toBe('magnetizing')

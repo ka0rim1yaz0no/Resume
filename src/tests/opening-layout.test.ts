@@ -28,6 +28,27 @@ describe('opening framing', () => {
     expect(openingCamera(0.28, false).z).toBe(6.7)
   })
 
+  it.each([desktop, phone])('shows the final magnetic tap after framing without changing the scale', ({ frame, hero }) => {
+    const camera = new PerspectiveCamera(35, 1, 0.1, 40), rig = new Group()
+    rig.position.z = -8.45
+    rig.updateMatrixWorld()
+    const bounds = [new Box3(new Vector3(-1.4, -1.2, -0.3), new Vector3(1.4, 1.2, 0.3))]
+    const sample = (time: number) => {
+      frameStudioCamera(camera, frame, hero)
+      frameOpeningSculpture(camera, frame, frame, rig, bounds, 1 - time)
+      const p = rig.position.clone().project(camera)
+      return { x: p.x * frame.width / 2, y: p.y * frame.height / 2, scale: camera.projectionMatrix.elements[5] }
+    }
+    const still = sample(0.78), tap = sample(0.688), rebound = sample(0.706)
+    expect(tap.x - still.x).toBeLessThan(-0.7)
+    expect(tap.y - still.y).toBeLessThan(-0.7)
+    expect(Math.hypot(tap.x - still.x, tap.y - still.y)).toBeLessThan(frame.width < 400 ? 2.5 : 3.2)
+    expect(rebound.x).toBeGreaterThan(still.x)
+    expect(tap.scale).toBe(still.scale)
+    expect(rebound.scale).toBe(still.scale)
+    expect(sample(0.736)).toEqual(still)
+  })
+
   it('frames occupied regions of the visible geometry, including transformed outlying vertices', () => {
     const asset = new Group(), material = new MeshBasicMaterial()
     const body = new Mesh(new BufferGeometry(), material), cap = new Mesh(new BufferGeometry(), material)

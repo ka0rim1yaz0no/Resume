@@ -1,4 +1,4 @@
-import { blend, clamp } from './choreography'
+import { blend, clamp, type StageRect } from './choreography'
 
 const ease = (start: number, end: number, value: number) => {
   const t = clamp((value - start) / (end - start))
@@ -21,43 +21,63 @@ const pieces = [
 export const assemblyPieceCount = pieces.length
 export const openingContacts = pieces.map(piece => piece.end).sort((a, b) => a - b)
 const finalContact = Math.max(...openingContacts)
-const reboundDuration = 0.06
+const reboundDuration = 0.055
 export const assemblySettledAt = finalContact + reboundDuration
 export const openingDockStart = 0.79
-export const openingDuration = (compact: boolean) => compact ? 4.2 : 4.8
-export const openingPhase = (opening: number) => {
-  const t = 1 - clamp(opening)
-  return t < 0.5 ? 'gathering' : t < finalContact ? 'magnetizing' : t < openingDockStart ? 'assembled' : 'landing'
+
+/** Insert a still beat in the existing timeline without slowing the flight or glide. */
+export function openingTiming(compact: boolean) {
+  const motionDuration = compact ? 4.2 : 4.8
+  const hold = compact ? 0.84 : 0.96
+  const dock = motionDuration * openingDockStart
+  return {
+    motionDuration, duration: motionDuration + hold,
+    playhead(elapsed: number) {
+      return clamp(elapsed, 0, dock) + clamp(elapsed - dock - hold, 0, motionDuration - dock)
+    },
+  }
 }
 
-export function assemblyPose(index: number, opening: number, jointX = 0, jointY = 0) {
+export const openingPhase = (opening: number) => {
+  const t = 1 - clamp(opening)
+  return t < 0.5 ? 'gathering' : t < finalContact ? 'magnetizing' : t <= openingDockStart ? 'assembled' : 'landing'
+}
+
+function contactRebound(sinceContact: number) {
+  const t = sinceContact / reboundDuration
+  return t > 0 && t < 1 ? Math.sin(3 * Math.PI * t) * (1 - t) ** 2 : 0
+}
+
+export function assemblyPose(index: number, opening: number, jointX = 0, jointY = 0, viewport?: Pick<StageRect, 'width' | 'height'> | null) {
   const piece = pieces[index]
   const t = 1 - clamp(opening)
-  // Overlap the long approach with the short magnetic pull so a piece slows
-  // near its joint without stopping. Recoil follows the piece's approach.
-  const approach = ease(piece.start, piece.end - 0.085, t)
-  const lock = ease(piece.end - 0.125, piece.end, t)
-  const arrive = 0.86 * approach + 0.14 * lock
-  const contact = (t - piece.end) / reboundDuration
-  const recoil = contact > 0 && contact < 1 ? -Math.sin(contact * Math.PI * 2.5) * (1 - contact) ** 3 * 0.008 : 0
-  const remaining = 1 - arrive + recoil
-  if (remaining === 0) return { x: jointX, y: jointY, z: 0, rx: 0, ry: 0, rz: 0, assembled: 1 }
+  // The last tenth of travel accelerates into the joint. A short recoil along
+  // that same line carries the impact through both the pivot and its tilt.
+  const approach = ease(piece.start, piece.end - 0.05, t)
+  const pull = clamp(1 + (t - piece.end) / 0.06)
+  const lock = pull * pull * (2 - pull)
+  const arrive = 0.90 * approach + 0.10 * lock
+  let remaining = 1 - arrive, tilt = remaining
+  const recoil = contactRebound(t - piece.end)
+  if (recoil) {
+    const travelPx = viewport ? Math.hypot((piece.edge[0] - jointX) * viewport.width, (piece.edge[1] - jointY) * viewport.height) / 2 : 0
+    remaining -= recoil * Math.min(0.03, 4.3 / Math.max(1, travelPx))
+    tilt -= recoil * 0.025
+  }
+  if (remaining === 0 && tilt === 0) return { x: jointX, y: jointY, z: 0, rx: 0, ry: 0, rz: 0, assembled: 1 }
   const arc = Math.sin(approach * Math.PI) * (1 - lock)
   return {
     x: blend(jointX, piece.edge[0], remaining) + arc * piece.bend[0],
     y: blend(jointY, piece.edge[1], remaining) + arc * piece.bend[1],
     z: piece.depth * remaining + arc * 0.36,
-    rx: piece.rotation[0] * remaining, ry: piece.rotation[1] * remaining, rz: piece.rotation[2] * remaining,
+    rx: piece.rotation[0] * tilt, ry: piece.rotation[1] * tilt, rz: piece.rotation[2] * tilt,
     assembled: arrive,
   }
 }
 
-/** A short damped impact follows the last connection, before the hero handoff. */
-export function magneticShake(opening: number, compact: boolean) {
-  const impact = (1 - clamp(opening) - finalContact) / 0.085
-  if (impact <= 0 || impact >= 1) return { x: 0, y: 0 }
-  const amplitude = (compact ? 0.014 : 0.022) * (1 - impact) ** 2
-  return { x: Math.sin(impact * Math.PI * 5) * amplitude, y: Math.sin(impact * Math.PI * 4) * amplitude * 0.55 }
+/** Final seating impulse, measured in CSS pixels in the opening viewer. */
+export function magneticShake(opening: number, shortSide: number) {
+  return contactRebound(1 - clamp(opening) - finalContact) * Math.min(4.2, shortSide * 0.0085)
 }
 
 export function assemblyTurn(opening: number) {

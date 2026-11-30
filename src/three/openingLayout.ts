@@ -1,6 +1,6 @@
 import { Box3, MathUtils, Matrix4, Mesh, Vector3, type Object3D, type PerspectiveCamera } from 'three'
 import { blend, type StageRect } from './choreography'
-import { openingDock } from './sculptureAssembly'
+import { magneticShake, openingDock } from './sculptureAssembly'
 
 export function openingViewport(hero: StageRect, frame: StageRect, progress: number): StageRect {
   const dock = openingDock(progress)
@@ -66,8 +66,10 @@ export function frameOpeningSculpture(camera: PerspectiveCamera, viewport: Stage
   const fullWidth = view.fullWidth * scale, fullHeight = view.fullHeight * scale
   const centreX = (projected.min.x + projected.max.x) * viewport.width / 4
   const centreY = (projected.min.y + projected.max.y) * viewport.height / 4
+  // Apply the final down-left tap after centring so framing cannot cancel it.
+  const tap = magneticShake(opening, Math.min(stage.width, stage.height))
   camera.setViewOffset(fullWidth, fullHeight,
-    (fullWidth - viewport.width) / 2 + centreX * scale * hold,
-    (fullHeight - viewport.height) / 2 - centreY * scale * hold,
+    (fullWidth - viewport.width) / 2 + centreX * scale * hold + tap * 0.64,
+    (fullHeight - viewport.height) / 2 - centreY * scale * hold - tap * 0.77,
     viewport.width, viewport.height)
 }

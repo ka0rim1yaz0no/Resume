@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { openingContacts, openingDockStart, openingDuration, openingPhase } from '../three/sculptureAssembly'
+import { openingContacts, openingDockStart, openingPhase, openingTiming } from '../three/sculptureAssembly'
 import { resetOpeningScroll } from '../hooks/useMotion'
 import { Icon } from './Icon'
 
@@ -52,7 +52,8 @@ export function OpeningSequence({ disabled }: { disabled: boolean }) {
       resetOpeningScroll()
       const shot = { progress: 1 }
       const compact = window.innerWidth <= 650
-      const duration = openingDuration(compact)
+      const timing = openingTiming(compact)
+      const duration = timing.motionDuration
       const copyStart = compact ? 0.885 : 0.833
       const copyStagger = compact ? 0.025 : 0.037
       const finalContact = openingContacts[openingContacts.length - 1]
@@ -66,7 +67,7 @@ export function OpeningSequence({ disabled }: { disabled: boolean }) {
           xPercent: i => [-75, 75, 0, 0][i], yPercent: i => [0, 0, -75, 75][i],
         }, { xPercent: 0, yPercent: 0, duration: duration * finalContact, ease: 'power2.inOut' }, 0)
         .fromTo('.opening-guides', { opacity: 0 }, { opacity: 0.68, duration: duration * 0.35, ease: 'sine.inOut' }, 0)
-        .to('.opening-guides', { opacity: 0, duration: duration * 0.18, ease: 'sine.out' }, duration * finalContact)
+        .to('.opening-guides', { opacity: 0, duration: duration * (openingDockStart - finalContact), ease: 'sine.out' }, duration * finalContact)
         .fromTo('.opening-impact', { opacity: 0 }, { opacity: 0.82, duration: 0.12, ease: 'power2.out' }, duration * finalContact)
         .to('.opening-impact', { opacity: 0, duration: 0.33, ease: 'sine.out' }, duration * finalContact + 0.12)
         .to('.opening-deck', { y: 8, opacity: 0, duration: duration * 0.14, ease: 'sine.in' }, duration * openingDockStart)
@@ -80,8 +81,8 @@ export function OpeningSequence({ disabled }: { disabled: boolean }) {
       const started = performance.now()
       play = () => {
         const elapsed = (performance.now() - started) / 1000
-        reveal?.time(Math.min(duration, elapsed))
-        if (elapsed >= duration) settle()
+        reveal?.time(timing.playhead(elapsed))
+        if (elapsed >= timing.duration) settle()
       }
       gsap.ticker.add(play)
     }

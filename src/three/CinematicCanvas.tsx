@@ -27,7 +27,7 @@ import { createSceneFramer, productShotDistance } from './cameraFraming'
 import { skillFrameBounds } from './skillFraming'
 import { EducationIdentities, type EducationScore } from './EducationIdentities'
 import { educationChapter, educationEntryProgress, schoolSurfaceIndex } from './educationChoreography'
-import { assemblyTurn, magneticShake, openingCompanion, openingDock, openingPhase } from './sculptureAssembly'
+import { assemblyTurn, openingCompanion, openingDock, openingPhase } from './sculptureAssembly'
 import { bindSculptureAssembly } from './sculptureRig'
 import { createRenderBudget } from './renderBudget'
 import { bindProjectAssembly, projectPresence } from './projectAssembly'
@@ -207,8 +207,8 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     // its weight rises. The scroll score alone controls both pose and opacity.
     group.current.position.set(blend(hero.x * heroPose, film.x, t), blend(hero.y * heroPose, film.y, t) + idle, blend(hero.z * heroPose, film.z, t))
     group.current.rotation.set(
-      entry.rotation[0] + blend(hero.rx * heroPose + turn.rx, film.rx, t) - score.pointerY * 0.025 * (1 - opening) + score.explorePitch * (1 - t),
-      entry.rotation[1] + blend(hero.ry * heroPose + turn.ry + score.turn, film.ry, t) + score.pointerX * 0.045 * (1 - opening) + score.exploreYaw * (1 - t),
+      entry.rotation[0] + blend(hero.rx * heroPose + turn.rx, film.rx, t) - score.pointerY * 0.025 * heroPose + score.explorePitch * (1 - t),
+      entry.rotation[1] + blend(hero.ry * heroPose + turn.ry + score.turn, film.ry, t) + score.pointerX * 0.045 * heroPose + score.exploreYaw * (1 - t),
       blend(hero.rz * heroPose + turn.rz, film.rz, t),
     )
     group.current.scale.setScalar(blend(motion ? hero.scale : 1, film.scale, t))
@@ -411,8 +411,6 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     state.camera.position.x += score.projectExplosion * (compact ? 0.18 : 0.48)
     state.camera.position.y += score.projectExplosion * 0.55
     lookY += score.projectExplosion * 0.06
-    const impact = magneticShake(opening, compact)
-    state.camera.position.x += impact.x; state.camera.position.y += impact.y
     state.camera.lookAt(lookX, lookY, 0)
     if (Math.abs(lens.fov - fov) > 0.001) { lens.fov = fov; lens.updateProjectionMatrix() }
     gl.domElement.dataset.camera = state.camera.position.toArray().map(value => value.toFixed(3)).join(',')
