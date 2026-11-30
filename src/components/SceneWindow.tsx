@@ -4,7 +4,7 @@ import { technologyIcon } from '../data/technologies'
 import { organizations } from '../data/organizations'
 
 export function DockGuides() {
-  return <><span className="stage-brackets scene-dock-brackets" /><span className="scene-dock-lights"><i /><i /><i /></span></>
+  return <><span className="stage-brackets scene-dock-brackets" /><span className="scene-dock-register" /></>
 }
 
 // Ordinary DOM owns the layout and the fallback. One shared canvas renders

@@ -28,9 +28,10 @@ const fragment = /* glsl */ `
       distanceToFoot = min(distanceToFoot, length(p - vec2(-0.26, 0.81)) - 0.19);
       distanceToFoot = min(distanceToFoot, length(p - vec2(0.45, 0.81)) - 0.19);
     #endif
-    float contact = 1.0 - smoothstep(-0.09, 0.23, distanceToFoot);
-    if (contact < 0.005) discard;
-    gl_FragColor = vec4(vec3(0.13), 0.24 * contact * uVisibility);
+    float contact = 1.0 - smoothstep(-0.06, 0.11, distanceToFoot);
+    float penumbra = 1.0 - smoothstep(-0.04, 0.34, distanceToFoot);
+    if (penumbra < 0.005) discard;
+    gl_FragColor = vec4(vec3(0.0), (0.22 * contact + 0.10 * penumbra) * uVisibility);
   }
 `
 

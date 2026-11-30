@@ -41,7 +41,7 @@ if (typeof Worker !== 'undefined') {
 }
 
 type Anchors = { hero: HTMLElement; openingStage: HTMLElement; journey: HTMLElement; frame: HTMLElement; section: HTMLElement; project: HTMLElement; experience: HTMLElement; skills: HTMLElement; education: HTMLElement }
-type Score = EducationScore & { progress: number; handoff: number; heroScroll: number; opening: number; projectExplosion: number; elapsed: number; wavePhase: number; active: boolean; turn: number; pointerX: number; pointerY: number; weights: number[]; viewport: StageRect; content: ContentRoute; flux: number; dockDissolve: number; dissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFocus: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; organizationExploration: IdentityScore['organizationExploration']; exitOpacity: number; exploreYaw: number; explorePitch: number; exploreZoom: number }
+type Score = EducationScore & { progress: number; handoff: number; heroScroll: number; opening: number; projectExplosion: number; elapsed: number; wavePhase: number; inkPassage: number; active: boolean; turn: number; pointerX: number; pointerY: number; weights: number[]; viewport: StageRect; content: ContentRoute; flux: number; dockDissolve: number; dissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFocus: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; organizationExploration: IdentityScore['organizationExploration']; exitOpacity: number; exploreYaw: number; explorePitch: number; exploreZoom: number }
 type OwnedMaterial = { material: Material; opacity: number }
 const framedDocks = ['project', 'experience', 'skills', 'education'] as const
 const canvasResize = { scroll: false, debounce: { scroll: 0, resize: 120 } }
@@ -121,7 +121,19 @@ function useModelAsset(id: ModelId) {
     })
     const scale = entry.scale / Math.max(size.x, size.y, size.z)
     const bounds = new Box3(size.clone().multiplyScalar(-0.5 * scale), size.clone().multiplyScalar(0.5 * scale))
-    return { clone, materials, scale, bounds }
+    // Frame the assembled silhouette. A single box includes empty space
+    // above the sculpture's feet and behind the laptop's display.
+    const parts: Box3[] = []
+    clone.updateMatrixWorld(true)
+    clone.traverse(node => {
+      if (!Number.isInteger(node.userData.assemblyPiece) && !Number.isInteger(node.userData.projectPiece)) return
+      const part = new Box3().setFromObject(node)
+      if (part.isEmpty()) return
+      part.min.multiplyScalar(scale)
+      part.max.multiplyScalar(scale)
+      parts.push(part)
+    })
+    return { clone, materials, scale, bounds, restingBounds: parts.length ? parts : bounds }
   }, [scene, entry.scale, id])
   useEffect(() => () => normalized.materials.forEach(({ material }) => material.dispose()), [normalized])
   return normalized
@@ -173,8 +185,8 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     const opening = motion ? score.opening : 0
     const heroPose = motion ? 1 - openingDock(opening) : 0
     const turn = assemblyTurn(id === 'systems-sculpture' ? opening : 0)
-    group.current.userData.frameBounds = opening === 0 && (id !== 'project-laptop' || score.projectExplosion < 0.001) ? normalized.bounds : undefined
-    group.current.userData.openingFrameBounds = id === 'systems-sculpture' && opening > 0.28 ? normalized.bounds : undefined
+    group.current.userData.frameBounds = opening === 0 && (id !== 'project-laptop' || score.projectExplosion < 0.001) ? normalized.restingBounds : undefined
+    group.current.userData.openingFrameBounds = id === 'systems-sculpture' && opening > 0.28 ? normalized.restingBounds : undefined
     assembly.update(opening, compact, score.viewport.width / score.viewport.height)
     projectAssembly.update(score.projectExplosion, compact)
     if (id === 'systems-sculpture') {
@@ -348,7 +360,7 @@ function ReactCompanion({ score, targets, motion, compact, technology, onLoaded 
 function Ensemble({ score, model, motion, compact, mobile, warm, identities, technology, environment, projectAnchor, onReady, onError }: { score: Score; model: ModelId; motion: boolean; compact: boolean; mobile: boolean; warm: boolean; identities: { experience: boolean; education: boolean }; technology: string; environment: Texture; projectAnchor: HTMLElement; onReady: (ids: Set<ModelId>) => void; onError: () => void }) {
   const { scene, gl, camera, invalidate } = useThree()
   const [loaded, setLoaded] = useState<Set<ModelId>>(new Set())
-  const targets = useMemo<SurfaceTargets>(() => Object.assign(new Map(), { pointCount: mobile ? 1400 : 3600 }), [mobile])
+  const targets = useMemo<SurfaceTargets>(() => Object.assign(new Map(), { pointCount: mobile ? 900 : 2300 }), [mobile])
   const markLoaded = useCallback((id: ModelId) => setLoaded(previous => new Set(previous).add(id)), [])
   useEffect(() => {
     const automaticWorldUpdates = scene.matrixWorldAutoUpdate
@@ -432,6 +444,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const canvas = gl.domElement
     canvas.setAttribute('aria-hidden', 'true')
     canvas.dataset.scrollZoom = 'off'
+    canvas.dataset.dustPalette = 'black-tangerine-white-lime'
     canvas.dataset.scrollSync = 'page'
     canvas.dataset.pixelRatioCap = mobile ? '1' : '1.2'
     canvas.addEventListener('webglcontextlost', onError)
@@ -565,6 +578,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
       glow.energy = openingWave(opening)
       glow.time = clock.elapsedTime
     }
+    const landingLight = landingWave(glow.energy, clock.elapsedTime - glow.time)
     if (motion && running && !reduced) {
       if (openingActive) {
         // Cross into the native hero viewer while the copy fades in. Both
@@ -584,7 +598,7 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
         light.next.energy = arrive * silkVisibility(light.next.rect, header, height)
       } else {
         const departure = hiddenFilm ? 0 : MathUtils.smoothstep(sceneScroll, Math.max(0, start - height * 0.24), start)
-        const energy = inContent ? silkRest : heroScrollWave(landingWave(glow.energy, clock.elapsedTime - glow.time), departure, score.handoff)
+        const energy = inContent ? silkRest : heroScrollWave(landingLight, departure, score.handoff)
         if (nativeHandoff) {
           const arrive = MathUtils.smoothstep(score.handoff, 0.22, 0.78)
           light.first.rect = hero
@@ -645,7 +659,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     gl.domElement.dataset.viewport = [rect.left, rect.top, rect.width, rect.height].map(n => n.toFixed(1)).join(',')
     diagnostics.current.frames++
     const canAnimate = ready && motion && running && (score.active || silkOnScreen)
-    const changing = openingActive || score.skillMix < 0.999 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
+    const landing = !inContent && score.handoff < 1 && landingLight > silkRest + 0.001
+    const changing = openingActive || landing || score.skillMix < 0.999 || Math.abs(score.projectExplosion - requestedExpansion) > 0.0001
     const settling = performance.now() - lastInput.current < 1000
     const state = canAnimate && (changing || settling) ? 'active' : 'idle'
     if (gl.domElement.dataset.renderState !== state) gl.domElement.dataset.renderState = state
@@ -672,7 +687,8 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const autoClear = gl.autoClear
     gl.autoClear = false
     try {
-      silk.draw(gl, size, score.wavePhase, first, next)
+      const enteringSchool = score.content.to === 'education' && score.educationEntryProgress < 1 && score.educationFlux < 0.001
+      silk.draw(gl, size, score.wavePhase, enteringSchool ? score.educationEntryProgress : score.inkPassage, first, next)
       if (!score.active) return
       const rect = score.viewport
       const lens = camera as import('three').PerspectiveCamera
@@ -746,7 +762,7 @@ export default function CinematicCanvas({ root, model, turn, reset, motion, runn
   const pointer = useRef({ x: 0, y: 0 })
   const compact = useMediaQuery('(max-width: 650px)')
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const [score] = useState<Score>(() => ({ progress: 0, handoff: 0, heroScroll: 0, opening: 0, projectExplosion: 0, elapsed: 0, wavePhase: 0, active: false, turn: 0, pointerX: 0, pointerY: 0, weights: modelIds.map(id => id === model ? 1 : 0), viewport: { left: 0, top: 0, width: 1, height: 1 }, content: { from: 'film', to: 'film', amount: 0, mix: 0, viewport: { left: 0, top: 0, width: 1, height: 1 } }, flux: 0, dockDissolve: 0, dissolve: 0, particleFrom: 0, particleTo: 1, particleMix: 0, skillFlux: 0, skillMix: 1, skillFrom: 3, skillTo: 3, organizationFocus: 0, organizationFlux: 0, organizationDissolve: 0, organizationFrom: 7, organizationTo: 8, organizationMix: 0, organizationExploration: Array.from({ length: 3 }, () => ({ yaw: 0, pitch: 0, zoom: 0 })), educationReady: false, educationFocus: 0, educationFlux: 0, educationDissolve: 0, educationMix: 1, educationEntryProgress: 1, educationDisplayed: 0, educationExploration: Array.from({ length: 2 }, () => ({ yaw: 0, pitch: 0, zoom: 0 })), exitOpacity: 1, exploreYaw: 0, explorePitch: 0, exploreZoom: 0 }))
+  const [score] = useState<Score>(() => ({ progress: 0, handoff: 0, heroScroll: 0, opening: 0, projectExplosion: 0, elapsed: 0, wavePhase: 0, inkPassage: 0, active: false, turn: 0, pointerX: 0, pointerY: 0, weights: modelIds.map(id => id === model ? 1 : 0), viewport: { left: 0, top: 0, width: 1, height: 1 }, content: { from: 'film', to: 'film', amount: 0, mix: 0, viewport: { left: 0, top: 0, width: 1, height: 1 } }, flux: 0, dockDissolve: 0, dissolve: 0, particleFrom: 0, particleTo: 1, particleMix: 0, skillFlux: 0, skillMix: 1, skillFrom: 3, skillTo: 3, organizationFocus: 0, organizationFlux: 0, organizationDissolve: 0, organizationFrom: 7, organizationTo: 8, organizationMix: 0, organizationExploration: Array.from({ length: 3 }, () => ({ yaw: 0, pitch: 0, zoom: 0 })), educationReady: false, educationFocus: 0, educationFlux: 0, educationDissolve: 0, educationMix: 1, educationEntryProgress: 1, educationDisplayed: 0, educationExploration: Array.from({ length: 2 }, () => ({ yaw: 0, pitch: 0, zoom: 0 })), exitOpacity: 1, exploreYaw: 0, explorePitch: 0, exploreZoom: 0 }))
   useEffect(() => {
     if (!root.current) return
     const collect = () => {

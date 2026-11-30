@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type Matrix4 } from 'three'
 import { cameraRetreat, createSceneFramer, productShotDistance } from '../three/cameraFraming'
 import { skillFrameBounds } from '../three/skillFraming'
+import { frameStudioCamera } from '../three/openingLayout'
 
 function expectInside(camera: PerspectiveCamera, box: Box3, world?: Matrix4) {
   for (let i = 0; i < 8; i++) {
@@ -108,6 +109,36 @@ describe('Full model framing', () => {
       expectInside(camera, model.geometry.boundingBox!, model.matrixWorld)
     }
     model.geometry.dispose(); model.material.dispose()
+  })
+
+  it('keeps the shot fixed when the empty corner above a plinth would force a pullback', () => {
+    const rig = new Group(), fit = createSceneFramer()
+    const plinth = new Box3(new Vector3(-2, -1.3, 0.5), new Vector3(2, -0.8, 1.5))
+    const display = new Box3(new Vector3(-0.8, 1.6, -1.7), new Vector3(0.8, 2.32, -1.3))
+    rig.userData.frameBounds = [plinth, display]
+    const camera = new PerspectiveCamera(35, 1.2, 0.1, 40)
+    const shot = productShotDistance(camera, camera.aspect)
+    for (const yaw of [-0.25, 0, 0.3, 0, -0.25]) {
+      camera.position.set(0, 0, 6.7); camera.lookAt(0, 0, 0)
+      rig.rotation.y = yaw
+      fit(rig, camera, camera.aspect, 1 / 60, false, shot)
+      expect(camera.position.z).toBeCloseTo(shot, 6)
+      expectInside(camera, plinth, rig.matrixWorld)
+      expectInside(camera, display, rig.matrixWorld)
+    }
+    expect(cameraRetreat(camera, plinth.clone().union(display), camera.aspect, 0.035, rig.matrixWorld)).toBeGreaterThan(0)
+  })
+
+  it('fits to the visible story window as the film gate reveals more of the set', () => {
+    const rig = new Group(), fit = createSceneFramer()
+    rig.userData.frameBounds = new Box3(new Vector3(-1, -2.85, -0.3), new Vector3(1, 2.85, 0.3))
+    const camera = new PerspectiveCamera(35, 1, 0.1, 40)
+    frameStudioCamera(camera, { left: 0, top: 0, width: 320, height: 410 }, { width: 320, height: 240 })
+    camera.position.set(0, 0, 6.7); camera.lookAt(0, 0, 0)
+    const shot = productShotDistance(camera, camera.aspect)
+    fit(rig, camera, camera.aspect, 1 / 60, false, shot)
+    expect(camera.position.z).toBeCloseTo(shot, 6)
+    expectInside(camera, rig.userData.frameBounds, rig.matrixWorld)
   })
 
 })

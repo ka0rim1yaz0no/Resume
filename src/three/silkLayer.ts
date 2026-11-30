@@ -1,13 +1,13 @@
 import { Camera, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector2, Vector4, type WebGLRenderer } from 'three'
 import type { StageRect } from './choreography'
-import { inkFunctions } from './printInks'
+import { printInkColors } from './printInks'
 import { silkHeight } from './waveMotion'
 
 function silkGeometry(mobile: boolean) {
-  const columns = mobile ? 32 : 48
-  const rows = mobile ? 8 : 11
+  const columns = mobile ? 36 : 52
+  const rows = 3
   const vertices: number[] = [], triangles: number[] = []
-  for (let band = 0; band < 3; band++) {
+  for (let band = 0; band < 2; band++) {
     const start = vertices.length / 3
     for (let row = 0; row <= rows; row++) {
       for (let col = 0; col <= columns; col++) {
@@ -29,20 +29,20 @@ function silkGeometry(mobile: boolean) {
 
 type SilkWindow = { rect: StageRect; energy: number }
 
-/** Draw the light behind the models, in up to two native viewers in one pass. */
+/** Both ribbons and both ends of a handoff share one draw behind the artwork. */
 export function createSilkLayer(mobile: boolean) {
   const geometry = silkGeometry(mobile)
   const uniforms = {
-    uPhase: { value: 0 }, uEnergy: { value: new Vector2() }, uCompact: { value: mobile ? 1 : 0 }, uCanvasAspect: { value: 1 },
+    uPhase: { value: 0 }, uPassage: { value: 0 }, uEnergy: { value: new Vector2() }, uCanvasSize: { value: new Vector2() },
     uFirst: { value: new Vector4() }, uNext: { value: new Vector4() },
   }
   const material = new ShaderMaterial({
-    uniforms, transparent: false, depthTest: false, depthWrite: false, side: DoubleSide, forceSinglePass: true, toneMapped: false,
+    uniforms, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide, forceSinglePass: true, toneMapped: false,
     vertexShader: /* glsl */ `
       attribute float aViewer;
-      uniform float uPhase, uCanvasAspect;
+      uniform float uPhase, uPassage;
       uniform vec4 uFirst, uNext;
-      uniform vec2 uEnergy;
+      uniform vec2 uEnergy, uCanvasSize;
       varying vec4 vFabric;
       varying vec2 vWindow;
       varying float vEnergy;
@@ -56,45 +56,53 @@ export function createSilkLayer(mobile: boolean) {
           gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
           return;
         }
-        float aspect = uCanvasAspect * viewer.z / max(0.001, viewer.w);
+        vec2 size = max(vec2(1.0), uCanvasSize * viewer.zw);
+        float aspect = size.x / size.y;
         float band = position.z;
         float along = position.x;
         float across = position.y;
         float x = along * 1.14 - 0.07;
-        float fold = sin(x * 8.3 - uPhase * 0.76 + band * 1.73);
-        float twist = sin(x * 5.4 - uPhase * 0.96 + band * 1.49);
-        float taper = 0.69 + 0.31 * sin(along * 3.14159);
-        float width = (0.154 + 0.049 * fold) * taper * (0.86 + 0.14 * step(0.5, band));
-        float y = silkHeight(x, uPhase, band, aspect) + across * width * (0.81 + 0.21 * twist)
-          + across * across * width * 0.43 * fold;
-        x += across * twist * 0.084;
-        vFabric = vec4(along, across, band, fold);
+        float fold = sin(x * 6.8 - uPhase * 0.72 + band * 1.6);
+        // Follow the actual assembly or scroll cut, including reverse travel.
+        // The accent leaves the frame at both endpoints, without a clock reset.
+        float travel = mix(along, 1.0 - along, band) - mix(-0.28, 1.28, uPassage);
+        float crest = 1.0 - smoothstep(0.03, 0.27, abs(travel));
+        float energy = min(vEnergy, 1.0);
+        float halfWidth = clamp(size.y * (0.007 + 0.029 * energy * energy), 1.8, 18.0);
+        halfWidth *= mix(1.0, 0.50, band) * (0.68 + 0.31 * fold + 0.36 * crest);
+        float y = silkHeight(x, uPhase, band, aspect) + across * halfWidth / size.y;
+        x += across * halfWidth / size.x * (0.52 * fold);
+        vFabric = vec4(across, band, fold, crest);
         vWindow = vec2(x, y);
         gl_Position = vec4((viewer.xy + vWindow * viewer.zw) * 2.0 - 1.0, 0.0, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uPhase, uCompact;
-      ${inkFunctions}
+      ${printInkColors}
       varying vec4 vFabric;
       varying vec2 vWindow;
       varying float vEnergy;
       void main() {
         vec2 edge = min(vWindow, 1.0 - vWindow);
         if (min(edge.x, edge.y) <= 0.0) discard;
-        float along = vFabric.x, across = vFabric.y, band = vFabric.z, fold = vFabric.w;
-        float hem = smoothstep(0.0, 0.085, edge.x) * smoothstep(0.0, 0.07, edge.y);
-        float body = 1.0 - smoothstep(0.02, 1.0, abs(across));
-        float crease = abs(across - 0.31 * fold - 0.11 * sin(along * 4.6 - uPhase * 0.54 + band));
-        float sheen = 1.0 - smoothstep(0.035, 0.27, crease);
-        float glint = 1.0 - smoothstep(0.012, 0.079, crease);
-        float threads = smoothstep(0.55, 1.0, sin(across * 40.0 - fold * 3.1 + uPhase * 0.27));
-        float light = 0.81 + 0.19 * sin(along * 6.8 - uPhase * 0.83 + band * 1.67);
-        float alpha = hem * body * light * (0.31 + 0.40 * sheen + 0.17 * glint + 0.075 * threads)
-          * vEnergy * mix(1.0, 0.83, uCompact);
-        if (alpha * (0.37 + 0.40 * threads + 0.23 * glint) < inkThreshold()) discard;
-        vec3 thread = band > 1.5 || glint > 0.60 ? inkLime : inkOrange;
-        gl_FragColor = vec4(threads > 0.95 && glint > 0.75 ? inkPaper : thread, 1.0);
+        float across = vFabric.x, band = vFabric.y, fold = vFabric.z, crest = vFabric.w;
+        float aa = clamp(fwidth(across) * 0.55, 0.012, 0.55);
+        float edgeAlpha = 1.0 - smoothstep(1.0 - aa, 1.0, abs(across));
+        float unfurl = smoothstep(0.22, 0.86, vEnergy);
+        float separator = mix(0.94, 0.16 + 0.18 * fold - 0.27 * crest, unfurl);
+        vec3 face = mix(inkOrange, inkLime, band);
+        vec3 reverse = mix(inkLime, inkOrange, band);
+        vec3 ink = mix(inkBlack, face, smoothstep(-0.73 - aa, -0.73 + aa, across));
+        ink = mix(ink, inkPaper, smoothstep(separator - aa, separator + aa, across));
+        ink = mix(ink, reverse, smoothstep(separator + 0.27 - aa, separator + 0.27 + aa, across));
+        ink = mix(ink, inkBlack, smoothstep(0.83 - aa, 0.83 + aa, across));
+        float margin = smoothstep(0.0, 0.065, edge.x) * smoothstep(0.0, 0.05, edge.y);
+        // At rest only the ends of the hems show. Open their length and
+        // thickness during a cut so the ink stays crisp on a white stage.
+        float reach = mix(0.18, 0.61, unfurl);
+        float exposed = 1.0 - smoothstep(reach - 0.09, reach, edge.x);
+        float opacity = smoothstep(0.0, 0.36, vEnergy) * exposed;
+        gl_FragColor = vec4(ink, edgeAlpha * margin * opacity);
       }
     `,
   })
@@ -109,10 +117,11 @@ export function createSilkLayer(mobile: boolean) {
   )
   return {
     scene, camera,
-    draw(gl: WebGLRenderer, canvas: StageRect, phase: number, first: SilkWindow, next: SilkWindow) {
+    draw(gl: WebGLRenderer, canvas: StageRect, phase: number, passage: number, first: SilkWindow, next: SilkWindow) {
       if (Math.max(first.energy, next.energy) <= 0.003 || canvas.width <= 0 || canvas.height <= 0) return
-      uniforms.uCanvasAspect.value = canvas.width / canvas.height
+      uniforms.uCanvasSize.value.set(canvas.width, canvas.height)
       uniforms.uPhase.value = phase
+      uniforms.uPassage.value = passage
       uniforms.uEnergy.value.set(first.energy, next.energy)
       place(uniforms.uFirst.value, first.rect, canvas)
       place(uniforms.uNext.value, next.rect, canvas)

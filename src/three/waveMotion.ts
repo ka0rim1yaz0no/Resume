@@ -62,14 +62,16 @@ export function silkVisibility(rect: StageRect, header: number, height: number) 
   return smooth(0.12, 0.84, visible / available)
 }
 
-// The silk and the dust use the same moving crest in viewer coordinates.
+// The two hems bow around the subject. Dust follows these same paths, in
+// viewer coordinates, independently of the model or camera transform.
 export const silkHeight = /* glsl */ `
   float silkHeight(float x, float phase, float band, float aspect) {
-    float span = mix(0.59, 1.0, smoothstep(0.38, 1.36, aspect));
-    float flow = sin(x * 6.1 - phase + band * 1.22);
-    float swell = sin(x * 3.75 + phase * 0.45 - band * 1.54);
-    float ripple = sin(x * 11.0 - phase * 1.21 + band * 0.92);
-    return 0.45 + (band - 1.0) * 0.104
-      + span * ((x - 0.5) * 0.34 + flow * 0.18 + swell * 0.091 + ripple * 0.035);
+    float side = 2.0 * x - 1.0;
+    float bow = side * side;
+    float hem = mix(0.18 + 0.21 * bow, 0.84 - 0.23 * bow, band);
+    float span = mix(0.64, 1.0, smoothstep(0.44, 1.4, aspect));
+    float billow = sin(x * 5.9 - phase * 0.74 + 1.7 * band);
+    float turn = sin(x * 9.1 + phase * 0.39 - band);
+    return hem + span * (0.11 * side + 0.085 * billow + 0.027 * turn);
   }
 `

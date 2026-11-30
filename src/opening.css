@@ -26,7 +26,9 @@
   position: absolute;
   inset: 1px;
   clip-path: inherit;
-  background: radial-gradient(circle, var(--lime) 1px, transparent 1px) center / 40px 40px, var(--industrial-stage);
+  --edge-ticks: repeating-linear-gradient(0deg, var(--black) 0 1px, transparent 1px 15px);
+  background: var(--edge-ticks) left 13px center / 4px 23% no-repeat,
+    var(--edge-ticks) right 13px center / 4px 23% no-repeat, var(--industrial-stage);
 }
 .opening-stage::after {
   content: '';
@@ -35,15 +37,23 @@
   border: 1px solid var(--industrial-line);
   clip-path: inherit;
 }
-.opening-guides { position: absolute; inset: 0; opacity: 0.15; }
-.opening-guides i { position: absolute; }
-.opening-guides i::before { content: ''; position: absolute; top: -2px; left: -2px; width: 5px; height: 5px; background: var(--lime); }
-.opening-guides i:nth-child(-n+2) { top: 50%; width: 39%; height: 1px; background: var(--lime); }
+.opening-guides { position: absolute; inset: 0; opacity: 0; }
+.opening-guides i { position: absolute; background: var(--black); }
+.opening-guides i::before {
+  content: ''; position: absolute; width: 5px; height: 5px; border: 1px solid var(--black); background: var(--lime);
+}
+.opening-guides i:nth-child(-n+2) { top: 50%; width: 20%; height: 1px; }
+.opening-guides i:nth-child(-n+2)::before { top: -2px; }
 .opening-guides i:nth-child(1) { left: 4%; }
-.opening-guides i:nth-child(2) { right: 4%; rotate: 180deg; }
-.opening-guides i:nth-child(n+3) { left: 50%; width: 1px; height: 36%; background: var(--lime); }
-.opening-guides i:nth-child(3) { top: 7%; }
-.opening-guides i:nth-child(4) { bottom: 7%; rotate: 180deg; }
+.opening-guides i:nth-child(1)::before { right: 0; }
+.opening-guides i:nth-child(2) { right: 4%; }
+.opening-guides i:nth-child(2)::before { left: 0; }
+.opening-guides i:nth-child(n+3) { left: 50%; width: 1px; height: 17%; background: var(--tangerine); }
+.opening-guides i:nth-child(n+3)::before { left: -2px; background: var(--white); }
+.opening-guides i:nth-child(3) { top: 4%; }
+.opening-guides i:nth-child(3)::before { bottom: 0; }
+.opening-guides i:nth-child(4) { bottom: 4%; }
+.opening-guides i:nth-child(4)::before { top: 0; }
 .opening-target, .opening-impact {
   top: 50%;
   left: 50%;
@@ -52,7 +62,7 @@
   translate: -50% -50%;
   color: var(--tangerine);
 }
-.opening-impact { color: var(--accent-fill); opacity: 0; }
+.opening-impact { color: var(--black); opacity: 0; }
 .opening-deck {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(48px, 20vw, 230px) minmax(0, 1fr);
@@ -72,6 +82,8 @@
 .opening-sequence:is([data-phase=assembled], [data-phase=landing]) [data-status=assembled] { visibility: visible; }
 .opening-meter { display: flex; gap: clamp(2px, 0.5vw, 6px); }
 .opening-meter span { flex: 1; height: 4px; background: var(--accent-fill); opacity: 0.2; transform: skewX(-17deg); }
+.opening-meter span:nth-child(-n+2) { background: var(--tangerine); }
+.opening-meter span:nth-child(3), .opening-meter span:nth-child(4) { background: var(--white); }
 .opening-deck button {
   display: inline-flex;
   align-items: center;

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Points, ShaderMaterial } from 'three'
 import { surfacePointCount, type SurfaceTarget, type SurfaceTargets } from './surfaceCloud'
-import { inkFunctions } from './printInks'
+import { printInkColors } from './printInks'
 import type { ContentRoute } from './contentChoreography'
 import { schoolSurfaceIndex } from './educationChoreography'
 import { openingDust, silkHeight, transferEnergy } from './waveMotion'
 import type { StageRect } from './choreography'
 
-type DissolveScore = { active: boolean; exitOpacity: number; opening: number; handoff: number; wavePhase: number; viewport: StageRect; weights: number[]; flux: number; elapsed: number; dissolve: number; content: ContentRoute; dockDissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; educationFlux: number; educationDissolve: number; educationMix: number }
+type DissolveScore = { active: boolean; exitOpacity: number; opening: number; handoff: number; wavePhase: number; inkPassage: number; viewport: StageRect; weights: number[]; flux: number; elapsed: number; dissolve: number; content: ContentRoute; dockDissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; educationFlux: number; educationDissolve: number; educationMix: number }
 
 function dissolvePair(score: DissolveScore) {
   if (score.opening > 0) return { from: 0, to: 0, flux: openingDust(score.opening), mix: 1 - score.opening, dissolve: 0, docking: 1 }
@@ -27,6 +27,7 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
   const points = useRef<Points>(null)
   const material = useRef<ShaderMaterial>(null)
   const pair = useRef<{ from: SurfaceTarget; to: SurfaceTarget } | null>(null)
+  const frame = useRef<ReturnType<typeof dissolvePair> | null>(null)
   const pointCount = targets.pointCount || surfacePointCount
   const geometry = useMemo(() => {
     const seeds = Float32Array.from({ length: pointCount }, (_, i) => (i * 0.61803398875) % 1)
@@ -40,23 +41,25 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
   // Missing surfaces retain the solid transition instead of leaving a gap.
   useFrame(() => {
     const pair = dissolvePair(score)
+    frame.current = pair
+    score.inkPassage = pair.mix
     const ready = targets.has(pair.from) && targets.has(pair.to)
     score.organizationDissolve = motion && ready && !pair.docking ? score.organizationFlux * 0.38 : 0
     score.dissolve = motion && ready ? pair.dissolve : 0
   }, -2)
   useFrame(({ gl }) => {
-    if (!points.current || !material.current) return
-    const transition = dissolvePair(score)
+    const transition = frame.current
+    if (!points.current || !material.current || !transition) return
     const from = targets.get(transition.from), to = targets.get(transition.to)
     const inContent = score.content.amount > 0
-    const opacity = score.exitOpacity * (inContent ? 0.48 : 1)
+    const opacity = score.exitOpacity * (inContent ? 0.54 : 0.82)
     const active = motion && score.active && transition.flux * opacity > 0.008 && !!from && !!to
     const heroHandoff = score.handoff > 0 && score.handoff < 1
-    const density = score.opening > 0 || heroHandoff || inContent ? 0.38 : 1
+    const density = score.opening > 0 || heroHandoff || inContent ? 0.4 : 0.8
     const drawCount = Math.floor(pointCount * density)
     points.current.visible = active
-    gl.domElement.dataset.dissolvePoints = active ? String(drawCount) : '0'
-    gl.domElement.dataset.dustPalette = 'tangerine-lime-pearl'
+    const count = active ? String(drawCount) : '0'
+    if (gl.domElement.dataset.dissolvePoints !== count) gl.domElement.dataset.dissolvePoints = count
     if (!active || !from || !to) return
     if (pair.current?.from !== from || pair.current?.to !== to) {
       const origin = geometry.attributes.position as Float32BufferAttribute
@@ -77,7 +80,7 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
     shader.uAspect.value = score.viewport.width / Math.max(1, score.viewport.height)
   }, 0.5)
   return <points ref={points} geometry={geometry} frustumCulled={false} renderOrder={4}>
-    <shaderMaterial ref={material} uniforms={uniforms} toneMapped={false} depthWrite={false}
+    <shaderMaterial ref={material} uniforms={uniforms} toneMapped={false} transparent depthWrite={false}
       vertexShader={`attribute vec3 aTarget; attribute float aSeed;
         uniform float uTime, uFlux, uMix, uDpr, uDock, uAssembly, uWavePhase, uAspect; uniform mat4 uFrom, uTo;
         varying float vLight;
@@ -103,27 +106,28 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
             vec2 edge = direction / max(abs(direction.x), abs(direction.y)) * (0.96 + aSeed * 0.31);
             float catchUp = smoothstep(0.025, 0.74, 1.0 - uAssembly - aSeed * 0.12);
             screen = mix(edge, screen, catchUp);
-            float crest = silkHeight(screen.x * 0.5 + 0.5, uWavePhase, mod(floor(aSeed * 27.0), 3.0), uAspect);
+            float crest = silkHeight(screen.x * 0.5 + 0.5, uWavePhase, step(0.5, aSeed), uAspect);
             screen.y = mix(screen.y, crest * 2.0 - 1.0, 0.38 * sin(catchUp * 3.14159));
             clip.z = mix(clip.w * 0.9985, clip.z, catchUp);
           } else {
-            float crest = silkHeight(screen.x * 0.5 + 0.5, uWavePhase, 1.0, uAspect);
-            float stream = uFlux * (0.06 + aSeed * 0.13);
+            float crest = silkHeight(screen.x * 0.5 + 0.5, uWavePhase, step(0.5, aSeed), uAspect);
+            float stream = uFlux * (0.04 + aSeed * 0.09);
             screen.y = mix(screen.y, crest * 2.0 - 1.0, stream);
             screen.x += sin(screen.y * 4.3 - uWavePhase) * uFlux * (0.02 + 0.06 * aSeed);
           }
           clip.xy = screen * clip.w;
           gl_Position = clip;
-          gl_PointSize = clamp((1.05 + aSeed) * 10.0 / -view.z, 1.15, 2.8) * uDpr;
+          gl_PointSize = clamp((1.1 + aSeed) * 9.0 / -view.z, 1.2, 2.3) * uDpr;
           vLight = aSeed;
         }`}
-      fragmentShader={`uniform float uFlux, uOpacity, uDock; ${inkFunctions} varying float vLight;
+      fragmentShader={`uniform float uFlux, uOpacity; ${printInkColors} varying float vLight;
         void main() {
           float radius = length(gl_PointCoord - 0.5);
-          float disc = 1.0 - smoothstep(0.2, 0.5, radius);
-          if (disc * uFlux * uOpacity <= inkThreshold()) discard;
-          vec3 ink = vLight > mix(0.76, 0.68, uDock) ? inkLime : inkOrange;
-          gl_FragColor = vec4(vLight > 0.93 && radius < 0.16 ? inkPaper : ink, 1.0);
+          float opacity = (1.0 - smoothstep(0.14, 0.5, radius)) * uFlux * uOpacity;
+          if (opacity < 0.008) discard;
+          vec3 ink = vLight < 0.30 ? inkBlack : inkOrange;
+          if (vLight > 0.70) ink = vLight > 0.87 ? inkLime : inkPaper;
+          gl_FragColor = vec4(ink, opacity);
         }`} />
   </points>
 }

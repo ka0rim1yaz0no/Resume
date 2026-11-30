@@ -62,10 +62,13 @@ export function OpeningSequence({ disabled }: { disabled: boolean }) {
           const phase = openingPhase(shot.progress)
           if (curtain.dataset.phase !== phase) curtain.dataset.phase = phase
         } }, 0)
-        .fromTo('.opening-guides', { opacity: 0.15, scale: 1 }, { opacity: 0.82, scale: 0.87, duration: duration * 0.47, ease: 'sine.inOut' }, 0)
-        .to('.opening-guides', { opacity: 0.24, scale: 0.78, duration: duration * 0.25, ease: 'sine.inOut' }, duration * 0.47)
-        .fromTo('.opening-impact', { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 0.92, duration: 0.12, ease: 'power2.out' }, duration * finalContact)
-        .to('.opening-impact', { scale: 1.15, opacity: 0, duration: 0.33, ease: 'power2.out' }, duration * finalContact + 0.12)
+        .fromTo('.opening-guides i', {
+          xPercent: i => [-75, 75, 0, 0][i], yPercent: i => [0, 0, -75, 75][i],
+        }, { xPercent: 0, yPercent: 0, duration: duration * finalContact, ease: 'power2.inOut' }, 0)
+        .fromTo('.opening-guides', { opacity: 0 }, { opacity: 0.68, duration: duration * 0.35, ease: 'sine.inOut' }, 0)
+        .to('.opening-guides', { opacity: 0, duration: duration * 0.18, ease: 'sine.out' }, duration * finalContact)
+        .fromTo('.opening-impact', { opacity: 0 }, { opacity: 0.82, duration: 0.12, ease: 'power2.out' }, duration * finalContact)
+        .to('.opening-impact', { opacity: 0, duration: 0.33, ease: 'sine.out' }, duration * finalContact + 0.12)
         .to('.opening-deck', { y: 8, opacity: 0, duration: duration * 0.14, ease: 'sine.in' }, duration * openingDockStart)
         .to(curtain, { opacity: 0, duration: duration * (1 - openingDockStart), ease: 'sine.inOut' }, duration * openingDockStart)
         .to(heroCopy, { y: 0, opacity: 1, duration: duration * (1 - copyStart - copyStagger), stagger: { amount: duration * copyStagger }, ease: 'power2.out' }, duration * copyStart)
