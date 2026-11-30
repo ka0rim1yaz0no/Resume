@@ -33,7 +33,7 @@ import { createRenderBudget } from './renderBudget'
 import { bindProjectAssembly, createProjectMotion, projectPresence } from './projectAssembly'
 import { bindProjectHighlight } from './projectHighlight'
 import { createProjectPicker } from './projectPicking'
-import { projectPickRequest, projectPickSelected, type ProjectPickPoint } from './projectInteraction'
+import { projectCardInView, projectPickRequest, projectPickSelected, type ProjectPickPoint } from './projectInteraction'
 
 // Buffer decompression must not compete with touch scrolling on the main thread.
 const startDecoderWorkers = MeshoptDecoder.useWorkers
@@ -46,6 +46,7 @@ type OpeningSculpture = { object: Group; bounds: Box3[]; assembly: ReturnType<ty
 type Score = EducationScore & { openingSculpture?: OpeningSculpture; progress: number; handoff: number; heroScroll: number; opening: number; projectMotion: ReturnType<typeof createProjectMotion>; projectExplosion: number; elapsed: number; wavePhase: number; inkPassage: number; active: boolean; turn: number; pointerX: number; pointerY: number; weights: number[]; viewport: StageRect; content: ContentRoute; flux: number; dockDissolve: number; dissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFocus: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; organizationExploration: IdentityScore['organizationExploration']; exitOpacity: number; exploreYaw: number; explorePitch: number; exploreZoom: number }
 type OwnedMaterial = { material: Material; opacity: number }
 const framedDocks = ['project', 'experience', 'skills', 'education'] as const
+const projectCallouts = [[14, 15], [84, 53], [17, 87]] as const
 const canvasResize = { scroll: false, debounce: { scroll: 0, resize: 120 } }
 
 function documentTop(element: HTMLElement) {
@@ -249,11 +250,10 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     }
     normalized.materials.forEach(({ material, opacity }) => { material.opacity = opacity * solid })
   })
-  // The renderer fits the final camera at priority 1. Project physical part
-  // pivots afterwards, so leader lines stay attached throughout the dolly.
+  // Project the physical pivots after the camera and part transforms are final.
   useFrame(({ camera }) => {
     if (id !== 'project-laptop' || !annotation.panel) return
-    const showing = score.active && score.projectExplosion > 0.001 && projectPresence(score.content.from, score.content.to, score.content.mix, score.content.amount) > 0.98
+    const showing = score.active && !annotation.panel.hidden && projectPresence(score.content.from, score.content.to, score.content.mix, score.content.amount) > 0.98
     const visibility = showing ? 'visible' : 'hidden'
     if (annotation.panel.style.visibility !== visibility) annotation.panel.style.visibility = visibility
     if (!showing) return
@@ -263,11 +263,14 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
       Object.assign(annotation.panel.style, { left: '0px', top: '0px', transform: `translate3d(${left}px, ${top}px, 0)`, width: `${width}px`, height: `${height}px` })
       annotation.rect = rectKey
     }
-    const ends = compact ? [[21, 14], [78, 53], [21, 87]] : [[14, 15], [84, 53], [17, 87]]
+    const showLeaders = annotation.panel.getAttribute('aria-hidden') !== 'true'
     for (const part of projectAssembly.parts) {
       const point = part.object.localToWorld(annotation.point.copy(part.anchor)).project(camera)
-      const x = (point.x + 1) * 50, y = (1 - point.y) * 50, [endX, endY] = ends[part.index]
-      annotation.leaders[part.index]?.setAttribute('d', `M ${x.toFixed(2)} ${y.toFixed(2)} L ${endX + (part.index === 1 ? -7 : 7)} ${endY} L ${endX} ${endY}`)
+      const x = (point.x + 1) * 50, y = (1 - point.y) * 50
+      if (showLeaders) {
+        const [endX, endY] = projectCallouts[part.index]
+        annotation.leaders[part.index]?.setAttribute('d', `M ${x.toFixed(2)} ${y.toFixed(2)} L ${endX + (part.index === 1 ? -7 : 7)} ${endY} L ${endX} ${endY}`)
+      }
       annotation.dots[part.index]?.setAttribute('cx', x.toFixed(2)); annotation.dots[part.index]?.setAttribute('cy', y.toFixed(2))
     }
   }, 1.5)
@@ -499,6 +502,9 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     const header = window.innerWidth <= 650 ? 76 : window.innerWidth <= 980 ? 84 : 100
     const height = window.innerHeight
     const scroll = window.scrollY
+    const expanded = nodes.project?.dataset.projectExploded === '1'
+    const waitingForRelease = expanded && motion && !score.projectMotion.active && score.projectMotion.amount === 0
+    const cardInView = !waitingForRelease || (nodes.project && projectCardInView(nodes.project.getBoundingClientRect(), header, height))
     const lastScroll = previousScroll.current
     // Lenis already eases desktop input; use that same page position in 3D.
     const sceneScroll = scroll
@@ -630,7 +636,11 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
     if (silkOnScreen) score.wavePhase = advanceSilkPhase(score.wavePhase, delta, openingActive ? 0 : sceneScroll - (lastScroll ?? sceneScroll))
     const damp = (a: number, b: number) => motion ? MathUtils.damp(a, b, 7, Math.max(delta, 0.001)) : b
     const presence = projectPresence(score.content.from, score.content.to, score.content.mix, score.content.amount)
-    score.projectMotion.update(nodes.project?.dataset.projectExploded === '1', motion && ready && score.active && presence > 0, delta)
+    // A tap can precede the model download or the card's arrival on screen.
+    // Start the release clock when the visitor can see it.
+    if (!waitingForRelease || (cardInView && score.active && presence > 0.98 && anchors.project.dataset.sceneReady === 'true')) {
+      score.projectMotion.update(expanded, motion && ready && score.active && presence > 0, delta)
+    }
     score.projectExplosion = score.projectMotion.amount * presence
     nodes.companies.forEach(element => {
       const view = score.organizationExploration[Number(element.dataset.organizationExplorer)]

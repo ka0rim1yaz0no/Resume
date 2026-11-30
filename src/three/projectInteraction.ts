@@ -3,6 +3,13 @@ export const projectPickSelected = 'project-part-selected'
 export type ProjectPickPoint = { clientX: number; clientY: number; pointerType: string }
 type PointerSample = ProjectPickPoint & { pointerId: number; button: number; isPrimary: boolean }
 
+/** The entire card includes the model and the touch controls below it. */
+export function projectCardInView(rect: Pick<DOMRect, 'top' | 'bottom'>, header: number, viewportHeight: number) {
+  const visible = Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, header)
+  const required = Math.min(rect.bottom - rect.top, viewportHeight - header - 20)
+  return visible >= required - 1
+}
+
 /** Observe taps without capturing pointers or cancelling native scrolling. */
 export function createProjectTap() {
   let start: (PointerSample & { scroll: number }) | null = null

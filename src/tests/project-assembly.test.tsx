@@ -14,6 +14,23 @@ vi.mock('../hooks/useMotion', () => ({ scrollToChapter: vi.fn() }))
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('Explorable project layers', () => {
+  it('keeps one operable set of labels inside the mobile viewer while the 3D asset loads', () => {
+    const media = window.matchMedia('all')
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ ...media, media: query, matches: query === '(max-width: 980px)' }))
+    render(<FeaturedProject openDetails={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Separate laptop/ }))
+    const controls = screen.getByRole('group', { name: 'Project architecture layers' })
+    expect(controls.closest('[data-project-exploded="1"]')).not.toBeNull()
+    const buttons = within(controls).getAllByRole('button')
+    expect(buttons).toHaveLength(projectLayers.length)
+    projectLayers.forEach((layer, index) => expect(buttons[index]).toHaveAccessibleName(layer.label))
+    const db = within(controls).getByRole('button', { name: 'Database' })
+    fireEvent.click(db)
+    expect(screen.getByRole('region', { name: 'Database' })).toHaveTextContent('PostgreSQL')
+    fireEvent.keyDown(db, { key: 'Escape' })
+    expect(controls).not.toBeInTheDocument()
+  })
+
   it('synchronizes mesh selections with the buttons and explanations only while open', () => {
     const { container } = render(<FeaturedProject openDetails={vi.fn()} />)
     const scene = container.querySelector('[data-scene="project"]')!
@@ -104,7 +121,35 @@ describe('Explorable project layers', () => {
   })
 })
 
-describe('Magnetic laptop return', () => {
+describe('Magnetic laptop assembly', () => {
+  it('releases each joint in reverse docking order and glides to the exact exploded pose', () => {
+    const motion = createProjectMotion()
+    motion.update(true, true, 12)
+    expect(motion.weights).toEqual([0, 0, 0])
+    const releases: number[] = []
+    let recoil = 0, counterRecoil = 0
+    for (let frame = 1; frame <= 52; frame++) {
+      const before = [...motion.weights]
+      motion.update(true, true, 1 / 60)
+      motion.weights.forEach((weight, i) => {
+        expect(weight).toBeGreaterThanOrEqual(before[i] - 1e-10)
+        expect(weight).toBeLessThanOrEqual(1 + 1e-10)
+        if (weight > 0.005 && !releases.includes(i)) releases.push(i)
+      })
+      recoil = Math.min(recoil, motion.impact)
+      counterRecoil = Math.max(counterRecoil, motion.impact)
+      if (frame === 5) {
+        expect(motion.weights[0]).toBeGreaterThan(0)
+        expect(motion.weights[0]).toBeLessThan(0.04)
+        expect(motion.weights.slice(1)).toEqual([0, 0])
+      }
+    }
+    expect(releases).toEqual([0, 1, 2])
+    expect(recoil).toBeLessThan(-0.25)
+    expect(counterRecoil).toBeGreaterThan(0.05)
+    expect(motion).toMatchObject({ weights: [1, 1, 1], amount: 1, impact: 0, active: false })
+  })
+
   const closeAt = (elapsed: number) => {
     const motion = createProjectMotion()
     motion.update(true, false, 0)

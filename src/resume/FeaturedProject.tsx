@@ -4,13 +4,15 @@ import { projectLayers } from '../data/projectLayers'
 import { Icon } from '../components/Icon'
 import { SceneWindow } from '../components/SceneWindow'
 import { scrollToChapter } from '../hooks/useMotion'
-import { createProjectTap, projectPickRequest, projectPickSelected } from '../three/projectInteraction'
+import { useMediaQuery } from '../hooks/usePreferences'
+import { createProjectTap, projectCardInView, projectPickRequest, projectPickSelected } from '../three/projectInteraction'
 
 export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
   const root = useRef<HTMLElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [selected, setSelected] = useState(0)
+  const dockedControls = useMediaQuery('(max-width: 980px)')
   const [tap] = useState(createProjectTap)
   useEffect(() => {
     const element = root.current
@@ -29,8 +31,35 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
     if (expanded || !toggle.current) return
     const card = toggle.current.parentElement!, header = innerWidth <= 650 ? 76 : innerWidth <= 980 ? 84 : 100
     const paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!root.current?.closest('.motion-paused')
-    scrollToChapter(Math.max(0, scrollY + card.getBoundingClientRect().top - header - 20), paused)
+    const rect = card.getBoundingClientRect()
+    const scene = card.querySelector<HTMLElement>('[data-scene="project"]')
+    if (projectCardInView(rect, header, innerHeight) && (paused || Number(scene?.style.getPropertyValue('--dock-lock')) > 0.98)) return
+    scrollToChapter(Math.max(0, scrollY + rect.top - header - 20), paused)
   }
+  const layerControls = (
+    <div className="project-layer-controls" role="group" aria-label="Project architecture layers" onKeyDown={event => {
+      const count = projectLayers.length
+      let next: number
+      switch (event.key) {
+        case 'Home': next = 0; break
+        case 'End': next = count - 1; break
+        case 'ArrowRight': case 'ArrowDown': next = (selected + 1) % count; break
+        case 'ArrowLeft': case 'ArrowUp': next = (selected + count - 1) % count; break
+        default: return
+      }
+      event.preventDefault()
+      setSelected(next)
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-project-select]')[next]?.focus({ preventScroll: true })
+    }}>
+      {projectLayers.map((part, index) => (
+        <button key={part.label} id={`project-part-${index}`} className={`project-part project-part-${index}`}
+          data-project-select={index} aria-pressed={selected === index} aria-controls="project-layer-details"
+          tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)}>
+          <span aria-hidden="true">{index + 1}</span>{part.label}
+        </button>
+      ))}
+    </div>
+  )
   return <section ref={root} id="project" className="section work-section" aria-labelledby="project-title"><div className="container">
     <div className="section-heading" data-reveal><div><p className="section-label">Featured project</p><h2 id="project-title">Inside the Sta. Lucia LMS.</h2></div><p className="section-intro">Explore the API, backend, and database behind a learning platform for course materials, assignments, and grades.</p></div>
     <article className="resume-project" onKeyDown={event => {
@@ -50,17 +79,12 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
           }}
           onPointerCancel={() => tap.cancel()} onPointerLeave={() => tap.cancel()} onContextMenu={() => tap.cancel()} />}
         <button ref={toggle} className="project-model-toggle" onClick={toggleModel} aria-label={expanded ? 'Reassemble project laptop' : 'Separate laptop to explore how the project was built'} aria-expanded={expanded} aria-controls="project-layer-details"><span className="work-open" aria-hidden="true">{expanded ? '↺' : '+'}</span></button>
-        <span className="visual-footnote">{expanded ? 'Select a part or layer' : 'Click the laptop to explore the build'}</span>
+        {expanded && dockedControls ? layerControls : <span className="visual-footnote">{expanded ? 'Select a part or layer' : 'Click the laptop to explore the build'}</span>}
       </div>
-        <div className="project-annotations" hidden={!expanded}>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{projectLayers.map((part, index) => <g key={part.label} data-selected={selected === index}><path data-project-leader={index} /><circle data-project-dot={index} r="0.8" /></g>)}</svg>
-          <div role="group" aria-label="Project architecture layers" onKeyDown={event => {
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : ['ArrowRight', 'ArrowDown'].includes(event.key) ? (selected + 1) % 3 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? (selected + 2) % 3 : -1
-            if (next < 0) return
-            event.preventDefault(); setSelected(next)
-            event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-project-select]')[next]?.focus({ preventScroll: true })
-          }}>{projectLayers.map((part, index) => <button key={part.label} id={`project-part-${index}`} className={`project-part project-part-${index}`} data-project-select={index} aria-pressed={selected === index} aria-controls="project-layer-details" tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)}><span aria-hidden="true">{index + 1}</span>{part.label}</button>)}</div>
-        </div>
+      <div className="project-annotations" hidden={!expanded} aria-hidden={dockedControls || undefined}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{projectLayers.map((part, index) => <g key={part.label} data-selected={selected === index}><path data-project-leader={index} /><circle data-project-dot={index} r="0.8" /></g>)}</svg>
+        {!dockedControls && layerControls}
+      </div>
       <div className="resume-project-copy" data-reveal>
         <div id="project-layer-details" className="project-layer-details" role="region" aria-labelledby={`project-part-${selected}`} aria-live="polite" hidden={!expanded}>
           <div className="project-layer-panels">{projectLayers.map((part, index) => <div key={part.label} className="project-layer-panel" data-active={selected === index} aria-hidden={selected !== index}>

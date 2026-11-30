@@ -13,11 +13,25 @@ const separation = (index: number, expansion: number) => ease((expansion - paths
 const reboundDuration = 0.20
 const finalContact = Math.max(...paths.map(path => path.contact))
 const recoilWeights = paths.map(path => 0.047 / Math.hypot(...path.offset))
+const releaseTension = 0.10
+const releaseGlide = 0.54
+const releaseDuration = releaseTension + releaseGlide + finalContact - Math.min(...paths.map(path => path.contact))
+
+// Release the last joint to seat first. A small outward flex loads the joint,
+// then the magnetic grip gives way into a longer, eased flight.
+function releaseProgress(index: number, elapsed: number) {
+  const local = elapsed - (finalContact - paths[index].contact)
+  const travel = local - releaseTension
+  const flex = recoilWeights[index] * 0.45 * ease(local / releaseTension)
+  const lift = 1 - magneticPull(1 - travel / 0.14)
+  return blend(flex, 1, 0.10 * lift + 0.90 * ease(travel / releaseGlide))
+}
 
 /** A click or Escape starts from the current physical pose, including when a
  * visitor reverses mid-flight. Scrolling controls the viewer's presence separately. */
 export function createProjectMotion() {
   const origins = [0, 0, 0]
+  const grip = [1, 1, 1]
   let target = false, elapsed = 0, startAmount = 0, startImpact = 0
   const motion = {
     weights: [0, 0, 0], amount: 0, impact: 0, active: false,
@@ -27,7 +41,11 @@ export function createProjectMotion() {
         elapsed = 0
         startAmount = motion.amount
         startImpact = motion.impact
-        for (let i = 0; i < paths.length; i++) origins[i] = motion.weights[i]
+        for (let i = 0; i < paths.length; i++) {
+          origins[i] = motion.weights[i]
+          // A part already clear of its joint can resume its glide immediately.
+          grip[i] = 1 - ease(origins[i] / 0.18)
+        }
         motion.active = true
       } else if (motion.active) {
         elapsed += Math.max(0, delta)
@@ -36,7 +54,7 @@ export function createProjectMotion() {
       }
       // The first demand frame can include seconds of idle time. The clock
       // starts at the toggle, then uses frame deltas only while in flight.
-      const done = expanded ? Math.exp(-7 * elapsed) < 0.0001 : elapsed >= finalContact + reboundDuration
+      const done = elapsed >= (expanded ? releaseDuration : finalContact + reboundDuration)
       if (!animate || done) {
         motion.amount = Number(expanded)
         motion.weights.fill(motion.amount)
@@ -46,10 +64,13 @@ export function createProjectMotion() {
       }
       const residual = startImpact * (1 - ease(elapsed / reboundDuration))
       if (expanded) {
-        const open = 1 - Math.exp(-7 * elapsed)
-        motion.amount = blend(startAmount, 1, open)
-        for (let i = 0; i < paths.length; i++) motion.weights[i] = blend(origins[i], 1, separation(i, open))
-        motion.impact = residual
+        motion.amount = blend(startAmount, 1, ease(elapsed / releaseDuration))
+        const freeGlide = ease(elapsed / releaseGlide)
+        for (let i = 0; i < paths.length; i++) {
+          const progress = blend(freeGlide, releaseProgress(i, elapsed), grip[i])
+          motion.weights[i] = blend(origins[i], 1, progress)
+        }
+        motion.impact = residual - 0.56 * grip[0] * magneticRebound((elapsed - releaseTension) / reboundDuration)
         return
       }
       motion.amount = startAmount * (1 - ease(elapsed / finalContact))

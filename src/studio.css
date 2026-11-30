@@ -184,6 +184,32 @@
 .architecture-project .work-label { letter-spacing: .06em; }
 .architecture-project .work-open { border-radius: 50%; }
 .project-part { color: var(--white); background: var(--black); }
+.resume-project-art > .project-layer-controls {
+  position: absolute; left: 16px; right: 68px; bottom: 16px; z-index: 22;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+}
+.resume-project-art .project-part {
+  position: static; justify-content: center; min-width: 0; min-height: 44px;
+  padding: 4px; transform: none; font-size: 12px; font-weight: 700; line-height: 1.2;
+}
+.resume-project-art .project-part > span { display: none; }
+.project-annotations[aria-hidden=true] path { display: none; }
+.project-annotations[aria-hidden=true] circle {
+  stroke: var(--black); stroke-width: 1.2; vector-effect: non-scaling-stroke;
+}
+.resume-project-art:not(:has([data-scene-ready=true])) + .project-annotations[aria-hidden=true] { display: none; }
+.personal-resume .resume-project-art.content-stage { max-height: calc(100svh - 144px); }
+@media (max-width: 980px) {
+  .personal-resume .resume-project-art.content-stage { max-height: calc(100svh - 120px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the assembled still in place while a tapped 3D model is loading. */
+  .personal-resume:not(.motion-paused):has(> .cinematic-canvas[data-scene-status=active])
+    .resume-project-art[data-project-exploded="1"] .scene-poster {
+    content: url('/posters/project-laptop.webp');
+    transition-duration: 140ms;
+  }
+}
 .resume-project-copy > h3 { font-weight: 750; font-size: clamp(27px, 2.55vw, 38px); line-height: 1.14; overflow-wrap: break-word; }
 .resume-project-copy > .section-label, .resume-project-copy > .text-link { color: var(--accent-strong); }
 .resume-project-copy .project-metadata { margin-block: 22px; }
