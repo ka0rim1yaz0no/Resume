@@ -1,6 +1,6 @@
-import { Camera, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector2, Vector4, type WebGLRenderer } from 'three'
+import { Camera, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector2, Vector4, type WebGLRenderer } from 'three'
 import type { StageRect } from './choreography'
-import { studioPalette } from './studioMaterials'
+import { inkFunctions } from './printInks'
 import { silkHeight } from './waveMotion'
 
 function silkGeometry(mobile: boolean) {
@@ -35,11 +35,9 @@ export function createSilkLayer(mobile: boolean) {
   const uniforms = {
     uPhase: { value: 0 }, uEnergy: { value: new Vector2() }, uCompact: { value: mobile ? 1 : 0 }, uCanvasAspect: { value: 1 },
     uFirst: { value: new Vector4() }, uNext: { value: new Vector4() },
-    uEmber: { value: new Color('#ac3207') }, uCopper: { value: new Color(studioPalette.dust) },
-    uPearl: { value: new Color(studioPalette.pearl) }, uLime: { value: new Color(studioPalette.signal) },
   }
   const material = new ShaderMaterial({
-    uniforms, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide, forceSinglePass: true, toneMapped: false,
+    uniforms, transparent: false, depthTest: false, depthWrite: false, side: DoubleSide, forceSinglePass: true, toneMapped: false,
     vertexShader: /* glsl */ `
       attribute float aViewer;
       uniform float uPhase, uCanvasAspect;
@@ -77,7 +75,7 @@ export function createSilkLayer(mobile: boolean) {
     `,
     fragmentShader: /* glsl */ `
       uniform float uPhase, uCompact;
-      uniform vec3 uEmber, uCopper, uPearl, uLime;
+      ${inkFunctions}
       varying vec4 vFabric;
       varying vec2 vWindow;
       varying float vEnergy;
@@ -94,13 +92,9 @@ export function createSilkLayer(mobile: boolean) {
         float light = 0.81 + 0.19 * sin(along * 6.8 - uPhase * 0.83 + band * 1.67);
         float alpha = hem * body * light * (0.31 + 0.40 * sheen + 0.17 * glint + 0.075 * threads)
           * vEnergy * mix(1.0, 0.83, uCompact);
-        vec3 color = mix(uEmber, uCopper, 0.53 + fold * 0.24);
-        // The back ribbon catches a lime rim; the two foreground folds keep their copper dye.
-        vec3 selvedge = mix(uCopper, uLime, step(1.5, band));
-        color = mix(color, selvedge, 0.20 + sheen * 0.46);
-        color = mix(color, uPearl, glint * 0.26 + threads * 0.025);
-        gl_FragColor = vec4(color, min(alpha, 1.0));
-        #include <colorspace_fragment>
+        if (alpha * (0.37 + 0.40 * threads + 0.23 * glint) < inkThreshold()) discard;
+        vec3 thread = band > 1.5 || glint > 0.60 ? inkLime : inkOrange;
+        gl_FragColor = vec4(threads > 0.95 && glint > 0.75 ? inkPaper : thread, 1.0);
       }
     `,
   })

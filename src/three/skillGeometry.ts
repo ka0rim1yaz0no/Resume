@@ -1,4 +1,4 @@
-import { Box2, Color, Curve, ExtrudeGeometry, MathUtils, Path, Shape, SRGBColorSpace, TubeGeometry, Vector2, Vector3, type BufferGeometry, type ShapePath } from 'three'
+import { Box2, Color, Curve, ExtrudeGeometry, Path, Shape, TubeGeometry, Vector2, Vector3, type BufferGeometry, type ShapePath } from 'three'
 import type { SVGResult } from 'three/addons/loaders/SVGLoader.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { studioEnamelColor, studioPalette } from './studioMaterials'
@@ -6,11 +6,10 @@ import { studioEnamelColor, studioPalette } from './studioMaterials'
 export type EmblemPart = { geometry: BufferGeometry; color: Color; edge: Color }
 type PathStyle = { fill?: string; stroke?: string; strokeWidth?: number; fillOpacity?: number; strokeOpacity?: number }
 
-function enamelColor(source: Color, accent: string) {
-  const hsl = source.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
-  const color = new Color().setHSL(hsl.h, hsl.s * 0.82, MathUtils.clamp(hsl.l * 0.9, 0.055, 0.74), SRGBColorSpace).multiplyScalar(0.85)
-  if (hsl.s > 0.1) color.lerp(new Color(accent), 0.12)
-  return studioEnamelColor(color)
+function enamelColor(source: Color) {
+  const tone = studioEnamelColor(source)
+  // Expand the separation between a mark and its plate under the key light.
+  return tone.multiplyScalar(tone.r)
 }
 
 class StrokeCurve extends Curve<Vector3> {
@@ -48,12 +47,12 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
         geometry.translate(-center.x * scale, center.y * scale, z + depth)
         toCreasedNormals(geometry, 0.5)
         const source = style.fill?.startsWith('url(') ? new Color(accent).offsetHSL(0, 0, (layer % 3 - 1) * 0.045) : path.color
-        const color = enamelColor(source, accent)
+        const color = enamelColor(source)
         parts.push({ geometry, color, edge: color.clone().lerp(new Color(studioPalette.edge), 0.5) })
       }
     }
     if (style.stroke && style.stroke !== 'none' && (style.strokeOpacity ?? 1) > 0) {
-      const color = enamelColor(new Color(style.stroke), accent)
+      const color = enamelColor(new Color(style.stroke))
       for (const sub of path.subPaths) {
         const points = sub.getPoints(12)
         const closed = sub.autoClose || points[0].distanceTo(points.at(-1)!) < 0.00001
@@ -66,7 +65,7 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
   return parts
 }
 
-/** A continuous rounded graphite body for the raised studio emblems. */
+/** A continuous rounded backing for the raised studio emblems. */
 export function createSkillBody() {
   const half = 1.58, radius = 0.4, edge = half - radius
   const shape = new Shape()

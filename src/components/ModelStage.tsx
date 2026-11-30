@@ -12,11 +12,10 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 
 function StaticSculpture() {
   return <svg className="static-sculpture" viewBox="0 0 600 520" fill="none" aria-hidden="true">
-    <defs><linearGradient id="panel" x1="170" y1="80" x2="430" y2="400" gradientUnits="userSpaceOnUse"><stop stopColor="#e8e7db" /><stop offset="1" stopColor="#7c8880" /></linearGradient></defs>
-    <path d="m90 370 220-100 210 105-220 105z" fill="#29342e" stroke="#8aa696" />
-    <path d="m130 165 220-75 115 70-220 80z" fill="#dae4d8" /><path d="m130 165 115 75v150l-115-72z" fill="#8a9c90" /><path d="m245 240 220-80v150l-220 80z" fill="url(#panel)" />
-    <path d="m270 260 165-60m-165 84 105-38m-105 62 165-60" stroke="#4e7060" strokeWidth="6" />
-    <path d="m155 115 145-52 67 38-145 53z" fill="#bde3c6" /><path d="m155 115 67 39v63l-67-40z" fill="#799787" /><path d="m222 154 145-53v63l-145 53z" fill="#a4c5b0" />
+    <path d="m90 370 220-100 210 105-220 105z" fill="var(--tangerine)" stroke="var(--tangerine)" />
+    <path d="m130 165 220-75 115 70-220 80z" fill="var(--white)" /><path d="m130 165 115 75v150l-115-72z" fill="var(--tangerine)" /><path d="m245 240 220-80v150l-220 80z" fill="var(--lime)" />
+    <path d="m270 260 165-60m-165 84 105-38m-105 62 165-60" stroke="var(--tangerine)" strokeWidth="6" />
+    <path d="m155 115 145-52 67 38-145 53z" fill="var(--lime)" /><path d="m155 115 67 39v63l-67-40z" fill="var(--tangerine)" /><path d="m222 154 145-53v63l-145 53z" fill="var(--white)" />
   </svg>
 }
 

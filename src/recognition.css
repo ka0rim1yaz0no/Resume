@@ -36,7 +36,7 @@
 .credential-plate {
   padding: clamp(18px, 2.8vw, 30px);
   color: var(--stage-ink);
-  background: var(--stage-gradient);
+  background: var(--stage-surface);
   border-top: 2px solid var(--stage-border);
 }
 .credential-meta {
@@ -45,7 +45,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #e0e8cd52;
+  border-bottom: 1px solid var(--white);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.45;
@@ -88,7 +88,7 @@
   color: var(--stage-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid #e0e8cd52;
+  border-top: 1px solid var(--white);
 }
 .recognition-years > span {
   padding-top: 10px;

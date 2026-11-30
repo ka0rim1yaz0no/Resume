@@ -1,41 +1,31 @@
-import { Color, Material, MathUtils, MeshStandardMaterial } from 'three'
+import { Color, Material, MeshStandardMaterial } from 'three'
+import { inks } from '../data/inks'
+import { printSurface } from './printInks'
 import type { ModelId } from '../data/assets'
 
 export const studioFinish = { roughness: 0.86, metalness: 0.3, envMapIntensity: 0.5, normalStrength: 0.2 }
 export const studioEdgeFinish = { roughness: 0.68, metalness: 0.42, envMapIntensity: 0.65 }
 export const studioLighting = { environment: 0.75, ambient: 0.3, key: 3, fill: 0.94, rim: 2.95 }
-export const studioLightColors = { key: '#fffaf2', fill: '#edf1e9', rim: '#e5ffae' }
-// Screen-door coverage keeps every fading surface in the depth buffer. Complex
-// GLBs cannot be triangle-sorted correctly by ordinary translucent blending.
-export const studioFade = { transparent: false, alphaHash: true, depthWrite: true }
-export const studioPalette = { alloy: '#faad79', edge: '#f4eee4', body: '#252923', pearl: '#fcffff', dust: '#ee5001', signal: '#cbfd03' }
-const enamelTintStrength = 0.46
-const luminance = (color: Color) => color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
-const normalizedTint = (hex: string) => { const color = new Color(hex); return color.multiplyScalar(1 / luminance(color)) }
-const alloyTint = normalizedTint(studioPalette.alloy)
-const silverTint = normalizedTint(studioPalette.edge)
+export const studioLightColors = { key: inks.white, fill: inks.white, rim: inks.white }
+export const studioFade = {
+  transparent: false, alphaHash: true, depthWrite: true,
+  onBeforeCompile: printSurface,
+  customProgramCacheKey: () => 'three-ink-print-v1',
+}
+export const studioPalette = { alloy: inks.tangerine, edge: inks.white, body: inks.tangerine, pearl: inks.white, dust: inks.tangerine, signal: inks.lime }
 
-/** Keep the original light/dark structure, including lettering and recesses. */
+// A deeper reflectance keeps raised lettering orange under the key light.
+export const reliefInk = new Color(inks.tangerine).multiplyScalar(0.24)
+
+/** Carry the source mark's lightness into the studio lighting calculation. */
 export function studioEnamelColor(source: Color) {
-  const light = luminance(source)
-  const tint = alloyTint.clone().lerp(silverTint, MathUtils.smoothstep(light, 0.05, 0.72))
-  return new Color().setScalar(light).lerp(tint.multiplyScalar(light), enamelTintStrength)
+  return new Color().setScalar(source.r * 0.2126 + source.g * 0.7152 + source.b * 0.0722)
 }
 
 const laptopColors: Record<string, string> = {
-  'Satin aluminum': '#c7c3ba', 'Machined edges': studioPalette.edge, 'Graphite bezel': studioPalette.body,
-  'Sculpted keycaps': '#33362f', 'Glass trackpad': '#999b90', 'Circuit substrate': '#46533c',
-  'Copper connections': studioPalette.signal, 'Thermal components': '#a8aa9d', 'Battery modules': '#353931',
-  Fasteners: studioPalette.edge, 'Indicator glass': studioPalette.pearl,
+  'Satin aluminum': inks.tangerine, 'Machined edges': inks.white, 'Graphite bezel': inks.tangerine,
+  'Glass trackpad': inks.white, 'Copper connections': inks.lime, Fasteners: inks.white, 'Indicator glass': inks.white,
 }
-
-// Recolour the sampled albedo before lighting, leaving alpha, texture detail,
-// normals and geometry intact. This adds no texture, pass or per-frame work.
-const studioAlbedo = `
-  float studioLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-  vec3 studioTint = mix(vec3(${alloyTint.toArray().map(n => n.toFixed(6)).join(',')}), vec3(${silverTint.toArray().map(n => n.toFixed(6)).join(',')}), smoothstep(0.05, 0.72, studioLuma));
-  diffuseColor.rgb = mix(vec3(studioLuma), studioTint * studioLuma, ${enamelTintStrength.toFixed(2)});
-`
 
 // Customize owned clones. Packed-map channels must not multiply the satin
 // roughness back down. Authored colour maps and cached materials stay intact.
@@ -56,13 +46,6 @@ export function cloneStudioMaterial(source: Material, asset?: ModelId) {
       // The display and key legends stay authored and readable.
       if (laptopColors[source.name]) material.color.set(laptopColors[source.name])
       if (source.name === 'Machined edges' || source.name === 'Fasteners') Object.assign(material, studioEdgeFinish)
-    } else if (asset) {
-      const compile = material.onBeforeCompile
-      material.onBeforeCompile = function (shader, renderer) {
-        compile.call(this, shader, renderer)
-        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n${studioAlbedo}`)
-      }
-      material.customProgramCacheKey = () => 'studio-alloy-enamel-v1'
     }
   }
   return material

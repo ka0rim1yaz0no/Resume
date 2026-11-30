@@ -249,7 +249,7 @@ function ReactCompanion({ score, targets, motion, compact, technology, onLoaded 
   const [displayedTechnology, setDisplayedTechnology] = useState(technology)
   const [visibility] = useState(() => ({ weight: 0 }))
   const wire = useMemo(() => new BufferGeometry().setFromPoints([new Vector3(0.9, 0.65, 0.04), new Vector3(1.23, 0.65, 0.04), new Vector3(1.42, 1.23, 0.04)]), [])
-  const connector = useMemo(() => new Line(wire, new LineBasicMaterial({ color: studioPalette.edge, transparent: true, opacity: 0.4, depthWrite: false })), [wire])
+  const connector = useMemo(() => new Line(wire, new LineBasicMaterial({ color: studioPalette.dust, toneMapped: false, transparent: true, opacity: 0.4, depthWrite: false })), [wire])
   const { gl, invalidate } = useThree()
   const emblemReady = useCallback((name: string, ready: boolean) => { if (ready) emblems.current.add(name); else emblems.current.delete(name); invalidate() }, [invalidate])
   useEffect(() => { useLoader.preload(SVGLoader, technologyIcon(technology)); invalidate(3) }, [technology, invalidate])
@@ -340,7 +340,7 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     scene.matrixWorldAutoUpdate = false
     scene.environment = environment; scene.environmentIntensity = studioLighting.environment
     gl.domElement.dataset.assetProfile = 'optimized'
-    gl.domElement.dataset.studioFinish = 'satin-copper-ceramic'
+    gl.domElement.dataset.studioFinish = 'three-ink-halftone'
     return () => { scene.environment = null; scene.matrixWorldAutoUpdate = automaticWorldUpdates }
   }, [scene, environment, mobile, gl])
   useEffect(() => {

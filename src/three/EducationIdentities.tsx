@@ -43,8 +43,8 @@ function SchoolEmblem({ index, score, targets, motion, compact }: { index: numbe
   }, -0.1)
   return <group ref={root} visible={false}>
     <mesh geometry={geometry.body}><meshStandardMaterial {...finish} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
-    <mesh geometry={geometry.face} position={[0, 0, 0.104]}><meshBasicMaterial {...studioFade} toneMapped={false} color="#ffffff" map={texture} /></mesh>
-    <mesh geometry={geometry.face} position={[0, 0, -0.104]} rotation={[0, Math.PI, 0]}><meshBasicMaterial {...studioFade} toneMapped={false} color="#ffffff" map={texture} /></mesh>
+    <mesh geometry={geometry.face} position={[0, 0, 0.104]}><meshBasicMaterial {...studioFade} toneMapped={false} color={studioPalette.pearl} map={texture} /></mesh>
+    <mesh geometry={geometry.face} position={[0, 0, -0.104]} rotation={[0, Math.PI, 0]}><meshBasicMaterial {...studioFade} toneMapped={false} color={studioPalette.pearl} map={texture} /></mesh>
     {'trim' in geometry && <><mesh geometry={geometry.trim} position={[0, 0, 0.075]}><meshStandardMaterial {...finish} color={studioPalette.alloy} /></mesh><mesh geometry={geometry.trim} position={[0, 0, -0.075]}><meshStandardMaterial {...finish} color={studioPalette.alloy} /></mesh></>}
   </group>
 }

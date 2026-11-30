@@ -12,7 +12,7 @@ h1, h2, h3 { text-wrap: balance; }
   transition: transform 250ms var(--ease);
 }
 .navigation a[aria-current=location]::after { transform: scaleX(1); }
-.nav-contact[aria-current=location] { border-color: #a6c5ae; background: #24342a; }
+.nav-contact[aria-current=location] { border-color: var(--white); background: var(--tangerine); }
 .button { min-height: 54px; }
 .button .icon { transition: transform 250ms var(--ease); }
 .button:hover .icon { transform: translate(2px, -2px); }
@@ -20,8 +20,8 @@ h1, h2, h3 { text-wrap: balance; }
 .hero-bottom a { min-height: 44px; }
 .model-controls .icon-button { width: 44px; height: 44px; }
 .personal-resume .architecture-project {
-  background: radial-gradient(ellipse at 50% 42%, #26372b 0%, #18231c 60%, #141e18 100%);
-  border-color: #475e4d;
+  background: radial-gradient(ellipse at 50% 42%, var(--tangerine) 0%, var(--tangerine) 60%, var(--tangerine) 100%);
+  border-color: var(--tangerine);
 }
 .architecture-project .work-label { letter-spacing: .025em; }
 .project-layer-details { padding-block: 2px 12px; }
@@ -39,7 +39,7 @@ h1, h2, h3 { text-wrap: balance; }
 .experience-entry-heading .experience-role { font-size: 14px; }
 .experience-description, .experience-entry ul { font-size: var(--copy-size); line-height: var(--copy-leading); }
 .experience-entry li { margin-bottom: 14px; }
-.employment-status { border: 1px solid #3e5b46; border-radius: 30px; padding: 7px 12px; font-size: 11px; }
+.employment-status { border: 1px solid var(--tangerine); border-radius: 30px; padding: 7px 12px; font-size: 11px; }
 .internship-stat p { font-size: 13px; }
 .internship-stat p span { font-size: 11px; }
 .skill-group h3 { font-size: 14px; margin-bottom: 16px; }
@@ -60,7 +60,7 @@ h1, h2, h3 { text-wrap: balance; }
 .document-row { padding-top: 40px; }
 .document-row p { font-size: 13px; line-height: 1.8; }
 .document-button { font-size: 12px; }
-.document-button:hover { background: #202d24; border-color: #9bb9a2; }
+.document-button:hover { background: var(--tangerine); border-color: var(--white); }
 .contact-inner > div > p:not(.section-label) { font-size: 15px; line-height: 1.85; }
 .contact-email { overflow-wrap: anywhere; line-height: 1.65; }
 .personal-contact-links { font-size: 13px; }

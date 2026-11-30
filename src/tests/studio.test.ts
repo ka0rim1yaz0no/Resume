@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { inks } from '../data/inks'
 import { describe, expect, it } from 'vitest'
 import { Box3, BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
 import { cloneStudioMaterial, studioEnamelColor, studioPalette } from '../three/studioMaterials'
@@ -5,6 +7,19 @@ import { sampleSurface } from '../three/surfaceCloud'
 import { dockVisibility } from '../three/contentChoreography'
 
 describe('Consistent studio and surface dissolve', () => {
+  it('uses only the three reference inks throughout the stylesheets, wordmark and skill artwork', () => {
+    const swatches = new Set<string>(Object.values(inks))
+    const files = [
+      ...readdirSync('src').filter(name => name.endsWith('.css')).map(name => 'src/' + name),
+      'src/components/silk-cursor.css', 'public/favicon.svg',
+      ...readdirSync('public/icons').filter(name => name.endsWith('.svg')).map(name => 'public/icons/' + name),
+    ]
+    for (const file of files) {
+      const paint = readFileSync(file, 'utf8').match(/#(?:[a-f\d]{8}|[a-f\d]{6}|[a-f\d]{4}|[a-f\d]{3})\b/gi) ?? []
+      for (const color of paint) expect(swatches.has(color.toLowerCase()), file + ' contains ' + color).toBe(true)
+    }
+    expect(new Set(Object.values(studioPalette))).toEqual(swatches)
+  })
   it('preserves authored colour and cached material maps while making an owned satin clone', () => {
     const colour = new Texture(), packed = new Texture()
     const source = new MeshStandardMaterial({ map: colour, roughnessMap: packed, metalnessMap: packed, roughness: 0.2, metalness: 1 })
@@ -25,14 +40,14 @@ describe('Consistent studio and surface dissolve', () => {
     expect(source.roughness).toBe(0.2)
     owned.dispose(); source.dispose(); colour.dispose(); packed.dispose()
   })
-  it('gives the laptop brushed aluminum and ceramic edges while retaining its display and cached source', () => {
+  it('gives the laptop tangerine surfaces and paper edges while retaining its display and cached source', () => {
     const hardware = new MeshStandardMaterial({ color: '#3a5945', name: 'Satin aluminum' })
     const display = new MeshStandardMaterial({ color: '#ddffee', name: 'Display pixels', map: new Texture() })
     const body = cloneStudioMaterial(hardware, 'project-laptop') as MeshStandardMaterial
     const edgeSource = new MeshStandardMaterial({ name: 'Machined edges' })
     const edge = cloneStudioMaterial(edgeSource, 'project-laptop') as MeshStandardMaterial
     const screen = cloneStudioMaterial(display, 'project-laptop') as MeshStandardMaterial
-    expect(body.color).toEqual(new Color('#c7c3ba'))
+    expect(body.color).toEqual(new Color(studioPalette.body))
     expect(edge.color).toEqual(new Color(studioPalette.edge))
     expect(edge.color.r).toBeGreaterThan(body.color.r)
     expect(hardware.color).toEqual(new Color('#3a5945'))
@@ -40,12 +55,12 @@ describe('Consistent studio and surface dissolve', () => {
     expect(screen.map).toBe(display.map)
     body.dispose(); screen.dispose(); edge.dispose(); edgeSource.dispose(); hardware.dispose(); display.map?.dispose(); display.dispose()
   })
-  it('keeps relief and lettering luminance across the warm enamel finish', () => {
+  it('keeps relief and lettering luminance before applying the three output inks', () => {
     const luminance = (c: Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
     for (const hex of ['#86bfc5', '#e9dc75', '#c7d6ca', '#262626']) {
       const source = new Color(hex), before = source.clone(), result = studioEnamelColor(source)
-      expect(result.r).toBeGreaterThan(result.g)
-      expect(result.g).toBeGreaterThan(result.b)
+      expect(result.r).toBe(result.g)
+      expect(result.g).toBe(result.b)
       expect(luminance(result)).toBeCloseTo(luminance(source), 6)
       expect(source).toEqual(before)
     }

@@ -16,9 +16,8 @@
 .scene-horizon {
   position: absolute;
   inset: 38% -44% -35%;
-  background: linear-gradient(#c4d3a72a 1px, transparent 1px), linear-gradient(90deg, #c4d3a72a 1px, transparent 1px);
+  background: radial-gradient(circle, var(--lime) 1.25px, transparent 1.25px);
   background-size: 48px 48px;
-  mask-image: linear-gradient(180deg, transparent 8%, #000 43%, #000 85%, transparent);
   transform-origin: center 14%;
   transform: perspective(520px) rotateX(58deg);
   pointer-events: none;
@@ -27,9 +26,9 @@
 .hero-art[data-object=workflow-board] { --scene-workflow: 1; --scene-progress: .85; }
 .hero-model-window > .scene-environments { z-index: 0; }
 .hero-model-window .scene-environment { transition: opacity 440ms var(--ease); }
-.hero-model-window .scene-environment-systems { background: radial-gradient(ellipse at 51% 54%, #56604b, #343b30 48%, #21261f 88%); }
-.hero-model-window .scene-environment-interfaces { background: radial-gradient(ellipse at 53% 46%, #b4ae96, #756f5f 39%, #393b31 86%); }
-.hero-model-window .scene-environment-workflow { background: radial-gradient(ellipse at 52% 46%, #6b7253, #383e30 52%, #20251e 92%); }
+.hero-model-window .scene-environment-systems { background: var(--white); }
+.hero-model-window .scene-environment-interfaces { background: var(--white); }
+.hero-model-window .scene-environment-workflow { background: var(--white); }
 .hero-model-window .scene-orbit { width: min(80%, 490px); left: 50%; top: 50%; }
 .hero-model-window .scene-type-wall { inset: 12% 2% auto 9%; font-size: clamp(50px, 7.5vw, 110px); }
 .hero-model-window .scene-browser { inset: 12% 9%; }
@@ -58,17 +57,13 @@
   padding: 12px max(24px, calc((100vw - 1360px) / 2), 4.4vw) 14px;
   overflow: clip;
   isolation: isolate;
-  color: var(--on-ink);
+  color: var(--tangerine);
 }
 .scene-environments, .scene-environment, .journey-frame > .scene-environments::after { position: absolute; inset: 0; }
 .scene-environments { z-index: -1; overflow: clip; contain: paint; pointer-events: none; }
-.journey-frame > .scene-environments::after {
-  content: '';
-  background: linear-gradient(90deg, #1c201bf5 0%, #1c201bee 28%, #1c201b57 48%, transparent 66%),
-    linear-gradient(0deg, #1b2019 0%, transparent 22%, transparent 81%, #1b2019d9 100%);
-}
+
 .scene-environment-systems {
-  background: radial-gradient(ellipse at 73% 45%, #59624c 0%, #383e33 46%, #20251e 78%);
+  background: var(--white);
 }
 .scene-orbit {
   position: absolute;
@@ -77,22 +72,22 @@
   top: 50%;
   left: 71%;
   transform: translate(-50%, -50%) translateX(calc(var(--scene-progress, 0) * -38px));
-  border: 1px solid #cbd6b270;
+  border: 1px solid var(--tangerine);
   border-radius: 50%;
-  box-shadow: inset 0 0 64px #cbfd0309;
+  box-shadow: none;
 }
 .scene-orbit::before, .scene-orbit::after { content: ''; position: absolute; pointer-events: none; }
-.scene-orbit::before { inset: -13px; border: 1px dashed #e1e6d329; border-radius: inherit; }
+.scene-orbit::before { inset: -13px; border: 1px dashed var(--lime); border-radius: inherit; }
 .scene-orbit::after { top: 14.2%; right: 14.2%; width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
 .scene-environment-interfaces {
   opacity: var(--scene-interfaces, 0);
-  background: radial-gradient(ellipse at 72% 45%, #b4ae96 0%, #918973 40%, #686958 67%, #35392f 95%);
+  background: var(--white);
 }
 .scene-type-wall {
   position: absolute;
   inset: 13% -4% auto 47%;
   display: grid;
-  color: #35382c72;
+  color: var(--lime);
   font-size: clamp(60px, 11.6vw, 172px);
   font-weight: 850;
   letter-spacing: -.09em;
@@ -100,21 +95,21 @@
   transform: translateX(calc((var(--scene-progress, .5) - .5) * -96px)) rotate(-10deg);
   user-select: none;
 }
-.scene-type-wall span:nth-child(2) { margin-left: .72em; color: #f9f8e559; }
+.scene-type-wall span:nth-child(2) { margin-left: .72em; color: var(--lime); }
 .scene-type-wall span:nth-child(3) { margin-left: .1em; }
 .scene-browser {
   position: absolute;
   inset: 19% 7% 18% 47%;
   padding: 10px 13px;
-  border: 1px solid #eff2d86c;
+  border: 1px solid var(--tangerine);
   border-radius: 10px;
-  box-shadow: 0 12px 56px #20241d2e;
+  box-shadow: none;
   transform: rotate(-5deg) translateY(calc((var(--scene-progress, .5) - .5) * 72px));
 }
-.scene-browser .stage-window-lights { color: #eff4dc; }
+.scene-browser .stage-window-lights { color: var(--tangerine); }
 .scene-environment-workflow {
   opacity: var(--scene-workflow, 0);
-  background: radial-gradient(ellipse at 73% 45%, #747953 0%, #454a37 42%, #20251e 72%);
+  background: var(--white);
 }
 .scene-boards {
   position: absolute;
@@ -127,13 +122,13 @@
 }
 .scene-boards i {
   height: 72%;
-  border: 1px solid #cad3ae5c;
+  border: 1px solid var(--tangerine);
   border-radius: 8px;
   background:
-    linear-gradient(90deg, #cbfd033b 28%, transparent 28%) 50% 16px / 80% 5px no-repeat,
-    repeating-linear-gradient(180deg, #f0f3e326 0 1px, transparent 1px 35px) center 38px / 80% 78% no-repeat,
-    linear-gradient(145deg, #566044b8, #252a21cf);
-  box-shadow: 0 22px 36px #161a15a1;
+    linear-gradient(90deg, var(--lime) 28%, transparent 28%) 50% 16px / 80% 5px no-repeat,
+    repeating-linear-gradient(180deg, var(--white) 0 1px, transparent 1px 35px) center 38px / 80% 78% no-repeat,
+    var(--white);
+  box-shadow: none;
 }
 .scene-boards i:nth-child(2) { height: 95%; }
 .scene-boards i:last-child { height: 62%; }
@@ -147,9 +142,9 @@
   font-weight: 700;
 }
 .journey-heading a, .journey-motion { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); }
-.journey-heading a:hover, .journey-motion:hover { color: var(--on-ink); }
+.journey-heading a:hover, .journey-motion:hover { color: var(--tangerine); }
 .journey-heading .icon, .journey-motion .icon { width: 15px; height: 15px; }
-.journey-copy { grid-area: 2 / 1; display: grid; align-content: center; min-width: 0; }
+.journey-copy { grid-area: 2 / 1; display: grid; align-content: center; min-width: 0; background: var(--white); }
 .journey-panel {
   grid-area: 1 / 1;
   opacity: 0;
@@ -171,9 +166,9 @@
 .journey-detail span { color: var(--muted); font-size: 11px; }
 .journey-visual { grid-area: 2 / 2; position: relative; min-width: 0; min-height: 0; }
 .journey-visual > .journey-scene { position: absolute; inset: 0; border-radius: 0; }
-.journey-scene > .scene-poster { mask-image: radial-gradient(ellipse, #000 33%, transparent 78%); }
+
 .journey-footer { grid-row: 3; border-top: 1px solid var(--stage-line); font-size: 12px; }
-.journey-count { flex: 0 0 auto; min-width: 52px; color: var(--on-ink); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.journey-count { flex: 0 0 auto; min-width: 52px; color: var(--tangerine); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .journey-count > span { color: var(--quiet); font-weight: 500; }
 .journey-chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 540px); }
 .journey-stop {
@@ -183,7 +178,7 @@
   padding: 8px 10px 5px;
   border: 1px solid var(--stage-line);
   border-radius: 4px;
-  background: #30372bdf;
+  background: var(--white);
   color: var(--muted);
   font-size: 12px;
   text-align: left;
@@ -200,9 +195,9 @@
   transform-origin: left;
   transform: scaleX(clamp(0, calc((var(--scene-progress) - var(--chapter-start)) * 3), 1));
 }
-.journey-stop:hover { color: var(--on-ink); background: var(--surface-raised); }
+.journey-stop:hover { color: var(--tangerine); background: var(--surface-raised); }
 .journey-stop[aria-pressed=true] { font-weight: 750; color: var(--ink); background: var(--accent-fill); border-color: var(--accent-fill); }
-.journey-stop[aria-pressed=true]::before { background: #536323; }
+.journey-stop[aria-pressed=true]::before { background: var(--tangerine); }
 .journey-motion { margin-left: auto; padding: 0 8px; white-space: nowrap; }
 .journey-reduced { display: none; }
 
@@ -261,10 +256,10 @@
   .journey-copy { grid-area: 3 / 1; padding-bottom: 6px; }
   .journey-visual { grid-area: 2 / 1; }
   .journey-footer { grid-row: 4; }
-  .journey-frame > .scene-environments::after { background: linear-gradient(180deg, #1c201b 0%, #1c201b36 20%, transparent 41%, #1c201b9c 60%, #1c201b 83%); }
-  .journey-frame .scene-environment-systems { background: radial-gradient(ellipse at 50% 32%, #58614b, #343b30 46%, #20251e 78%); }
-  .journey-frame .scene-environment-interfaces { background: radial-gradient(ellipse at 49% 31%, #b4ae96, #797766 39%, #34382f 69%); }
-  .journey-frame .scene-environment-workflow { background: radial-gradient(ellipse at 50% 31%, #717755, #434936 39%, #20251e 72%); }
+
+  .journey-frame .scene-environment-systems { background: var(--white); }
+  .journey-frame .scene-environment-interfaces { background: var(--white); }
+  .journey-frame .scene-environment-workflow { background: var(--white); }
   .journey-frame .scene-orbit { width: min(82vw, 48svh); left: 50%; top: 34%; }
   .journey-frame .scene-horizon { inset: 31% -60% 10%; }
   .journey-frame .scene-type-wall { inset: 12% 5% auto 10%; font-size: clamp(56px, 16vw, 104px); }

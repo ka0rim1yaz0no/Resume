@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferGeometry, Color, Float32BufferAttribute, Matrix4, Points, ShaderMaterial } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Matrix4, Points, ShaderMaterial } from 'three'
 import { surfacePointCount, type SurfaceTarget, type SurfaceTargets } from './surfaceCloud'
-import { studioPalette } from './studioMaterials'
+import { inkFunctions } from './printInks'
 import type { ContentRoute } from './contentChoreography'
 import { schoolSurfaceIndex } from './educationChoreography'
 import { openingDust, silkHeight, transferEnergy } from './waveMotion'
@@ -35,7 +35,7 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
       .setAttribute('aTarget', new Float32BufferAttribute(new Float32Array(pointCount * 3), 3))
       .setAttribute('aSeed', new Float32BufferAttribute(seeds, 1))
   }, [pointCount])
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uFlux: { value: 0 }, uMix: { value: 0 }, uDpr: { value: 1 }, uOpacity: { value: 1 }, uDock: { value: 0 }, uAssembly: { value: 0 }, uWavePhase: { value: 0 }, uAspect: { value: 1 }, uFrom: { value: new Matrix4() }, uTo: { value: new Matrix4() }, uCopper: { value: new Color(studioPalette.dust) }, uAlloy: { value: new Color(studioPalette.alloy) }, uPearl: { value: new Color(studioPalette.pearl) }, uSignal: { value: new Color(studioPalette.signal) } }), [])
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uFlux: { value: 0 }, uMix: { value: 0 }, uDpr: { value: 1 }, uOpacity: { value: 1 }, uDock: { value: 0 }, uAssembly: { value: 0 }, uWavePhase: { value: 0 }, uAspect: { value: 1 }, uFrom: { value: new Matrix4() }, uTo: { value: new Matrix4() } }), [])
   useEffect(() => () => geometry.dispose(), [geometry])
   // Missing surfaces retain the solid transition instead of leaving a gap.
   useFrame(() => {
@@ -77,7 +77,7 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
     shader.uAspect.value = score.viewport.width / Math.max(1, score.viewport.height)
   }, 0.5)
   return <points ref={points} geometry={geometry} frustumCulled={false} renderOrder={4}>
-    <shaderMaterial ref={material} uniforms={uniforms} transparent depthWrite={false}
+    <shaderMaterial ref={material} uniforms={uniforms} toneMapped={false} depthWrite={false}
       vertexShader={`attribute vec3 aTarget; attribute float aSeed;
         uniform float uTime, uFlux, uMix, uDpr, uDock, uAssembly, uWavePhase, uAspect; uniform mat4 uFrom, uTo;
         varying float vLight;
@@ -117,16 +117,13 @@ export function TravelParticles({ score, targets, motion }: { score: DissolveSco
           gl_PointSize = clamp((1.05 + aSeed) * 10.0 / -view.z, 1.15, 2.8) * uDpr;
           vLight = aSeed;
         }`}
-      fragmentShader={`uniform float uFlux, uOpacity, uDock; uniform vec3 uCopper, uAlloy, uPearl, uSignal; varying float vLight;
+      fragmentShader={`uniform float uFlux, uOpacity, uDock; ${inkFunctions} varying float vLight;
         void main() {
           float radius = length(gl_PointCoord - 0.5);
           float disc = 1.0 - smoothstep(0.2, 0.5, radius);
-          vec3 colour = mix(uCopper, uAlloy, smoothstep(0.12, 0.92, vLight));
-          colour = mix(colour, uPearl, (1.0 - smoothstep(0.0, 0.13, radius)) * step(0.8, vLight));
-          colour = mix(colour, uSignal, step(mix(0.95, 0.91, uDock), vLight) * 0.78);
-          gl_FragColor = vec4(colour, disc * uFlux * uOpacity * 0.96);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
+          if (disc * uFlux * uOpacity <= inkThreshold()) discard;
+          vec3 ink = vLight > mix(0.76, 0.68, uDock) ? inkLime : inkOrange;
+          gl_FragColor = vec4(vLight > 0.93 && radius < 0.16 ? inkPaper : ink, 1.0);
         }`} />
   </points>
 }
