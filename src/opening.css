@@ -18,6 +18,7 @@
 .opening-stage {
   position: relative;
   min-width: 0;
+  container-type: size;
   background: var(--industrial-edge);
   clip-path: polygon(0 0, calc(100% - var(--opening-cut)) 0, 100% var(--opening-cut), 100% 100%, var(--opening-cut) 100%, 0 calc(100% - var(--opening-cut)));
 }
@@ -57,11 +58,12 @@
 .opening-target, .opening-impact {
   top: 50%;
   left: 50%;
-  width: min(80%, 488px);
-  height: min(70%, 400px);
+  width: min(94cqw, 97cqh);
+  aspect-ratio: 1.09;
   translate: -50% -50%;
   color: var(--tangerine);
 }
+.opening-target { opacity: 0.75; }
 .opening-impact { color: var(--black); opacity: 0; }
 .opening-deck {
   display: grid;

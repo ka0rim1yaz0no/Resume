@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PerspectiveCamera, Vector3 } from 'three'
-import { frameStudioCamera, openingViewport } from '../three/openingLayout'
+import { Box3, BufferGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from 'three'
+import { frameOpeningSculpture, frameStudioCamera, openingSilhouetteBounds, openingViewport } from '../three/openingLayout'
 import { openingCamera, stageHandoff } from '../three/choreography'
 
 describe('opening framing', () => {
@@ -28,17 +28,63 @@ describe('opening framing', () => {
     expect(openingCamera(0.28, false).z).toBe(6.7)
   })
 
-  it.each([desktop, phone])('projects the same model size through the opening and hero viewers', ({ frame, hero }) => {
+  it('frames occupied regions of the visible geometry, including transformed outlying vertices', () => {
+    const asset = new Group(), material = new MeshBasicMaterial()
+    const body = new Mesh(new BufferGeometry(), material), cap = new Mesh(new BufferGeometry(), material)
+    const local = [new Vector3(-2, -1, 0.5), new Vector3(2, -1, 0.5), new Vector3(0, 1.25, -1)]
+    body.geometry.setFromPoints(local)
+    body.rotation.y = 0.4
+    body.position.x = 0.3
+    cap.geometry.setFromPoints([new Vector3(9, 9, 9)])
+    cap.geometry.userData.assemblyCap = true
+    asset.add(body, cap)
+    asset.updateMatrixWorld()
+    const surface = local.map(p => p.clone().applyMatrix4(body.matrixWorld).multiplyScalar(0.75))
+    const cells = openingSilhouetteBounds(asset, 0.75, new Box3().setFromPoints(surface))
+    expect(surface.every(point => cells.some(cell => cell.containsPoint(point)))).toBe(true)
+    expect(cells.some(cell => cell.containsPoint(new Vector3(0, 0, 0)))).toBe(false)
+    expect(cells.some(cell => cell.containsPoint(new Vector3(6.75, 6.75, 6.75)))).toBe(false)
+    body.geometry.dispose(); cap.geometry.dispose(); material.dispose()
+  })
+
+  it.each([desktop, phone])('fills the opening with the centred assembled model, then eases into its hero framing', ({ frame, hero }) => {
     const camera = new PerspectiveCamera(35, hero.width / hero.height, 0.1, 40)
-    const modelCorner = new Vector3(1, 1, -7)
-    const heroProjection = modelCorner.clone().project(camera)
-    for (const progress of [1, 0.21, 0.105, 0]) {
+    const rig = new Group()
+    rig.position.set(0.25, -0.14, -8.45)
+    rig.rotation.y = 0.35
+    rig.updateMatrixWorld()
+    const parts = [new Box3(new Vector3(-1.4, -1.2, -0.5), new Vector3(1.4, -0.8, 0.5)),
+      new Box3(new Vector3(-0.75, -0.8, -0.2), new Vector3(0.85, 1.3, 0.15))]
+    const corners = parts.flatMap(box => Array.from({ length: 8 }, (_, i) => new Vector3(
+      i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z,
+    ).applyMatrix4(rig.matrixWorld)))
+    const measure = (progress: number) => {
       const viewport = openingViewport(hero, frame, progress)
       frameStudioCamera(camera, viewport, hero)
-      const projection = modelCorner.clone().project(camera)
-      expect(projection.x * viewport.width).toBeCloseTo(heroProjection.x * hero.width)
-      expect(projection.y * viewport.height).toBeCloseTo(heroProjection.y * hero.height)
+      frameOpeningSculpture(camera, viewport, frame, rig, parts, progress)
+      const box = new Box3().setFromPoints(corners.map(p => p.clone().project(camera)))
+      const size = box.getSize(new Vector3()).multiplyScalar(0.5)
+      expect(Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.y), Math.abs(box.max.y))).toBeLessThan(0.94)
+      return { centre: box.getCenter(new Vector3()), width: size.x * viewport.width, fill: Math.max(size.x, size.y) }
     }
+    const stage = measure(1)
+    expect(stage.centre.x).toBeCloseTo(0, 6)
+    expect(stage.centre.y).toBeCloseTo(0, 6)
+    expect(stage.fill).toBeGreaterThanOrEqual(0.85)
+    expect(measure(0.21).width).toBeCloseTo(stage.width, 6)
+    let prior = stage.width
+    for (const progress of [0.18, 0.14, 0.1, 0.06, 0.02, 0]) {
+      const { width } = measure(progress)
+      expect(width).toBeLessThan(prior)
+      prior = width
+    }
+    expect(prior).toBeLessThan(stage.width * 0.8)
+    expect(measure(1).width).toBeCloseTo(stage.width, 6)
+    frameStudioCamera(camera, hero, hero)
+    const end = camera.projectionMatrix.clone()
+    expect(measure(0.00001).width).toBeCloseTo(prior, 5)
+    measure(0)
+    expect(camera.projectionMatrix.equals(end)).toBe(true)
   })
 
   it('keeps the same pixels per unit as the viewer widens into the story', () => {

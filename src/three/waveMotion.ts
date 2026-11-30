@@ -12,9 +12,9 @@ export const silkRest = 0.29
 
 export function openingWave(opening: number) {
   const time = 1 - clamp(opening)
-  const rise = smooth(0.008, 0.205, time)
-  const contact = smooth(lastContact - 0.1, lastContact, time) * (1 - smooth(lastContact, lastContact + 0.13, time))
-  return blend(0.11 + rise * (0.98 + contact * 0.16), openingLandingGlow, smooth(openingDockStart, 1, time))
+  const rise = smooth(0.015, 0.2, time)
+  const contact = smooth(lastContact - 0.14, lastContact, time) * (1 - smooth(lastContact + 0.02, openingDockStart, time))
+  return blend(0.11 + rise * 0.29 + contact * 0.61, openingLandingGlow, smooth(openingDockStart, 1, time))
 }
 
 export function openingSilkHandoff(opening: number) {

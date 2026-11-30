@@ -18,7 +18,7 @@ import { cloneStudioMaterial, studioLighting } from './studioMaterials'
 import { StudioLights } from './StudioLights'
 import { ProductShadow, type ProductShadowMesh } from './ProductShadow'
 import { sampleSurface, type SurfaceTargets } from './surfaceCloud'
-import { frameStudioCamera, openingViewport } from './openingLayout'
+import { frameOpeningSculpture, frameStudioCamera, openingSilhouetteBounds, openingViewport } from './openingLayout'
 import { advanceSkillTransition, createSkillTransition, skillDissolve } from './skillTransition'
 import { technologyIcon } from '../data/technologies'
 import { ExperienceIdentities, type IdentityScore } from './ExperienceIdentities'
@@ -27,7 +27,8 @@ import { createSceneFramer, productShotDistance } from './cameraFraming'
 import { skillFrameBounds } from './skillFraming'
 import { EducationIdentities, type EducationScore } from './EducationIdentities'
 import { educationChapter, educationEntryProgress, schoolSurfaceIndex } from './educationChoreography'
-import { assemblyTurn, bindSculptureAssembly, magneticShake, openingCompanion, openingDock, openingPhase } from './sculptureAssembly'
+import { assemblyTurn, magneticShake, openingCompanion, openingDock, openingPhase } from './sculptureAssembly'
+import { bindSculptureAssembly } from './sculptureRig'
 import { createRenderBudget } from './renderBudget'
 import { bindProjectAssembly, projectPresence } from './projectAssembly'
 import { bindProjectHighlight } from './projectHighlight'
@@ -41,7 +42,8 @@ if (typeof Worker !== 'undefined') {
 }
 
 type Anchors = { hero: HTMLElement; openingStage: HTMLElement; journey: HTMLElement; frame: HTMLElement; section: HTMLElement; project: HTMLElement; experience: HTMLElement; skills: HTMLElement; education: HTMLElement }
-type Score = EducationScore & { progress: number; handoff: number; heroScroll: number; opening: number; projectExplosion: number; elapsed: number; wavePhase: number; inkPassage: number; active: boolean; turn: number; pointerX: number; pointerY: number; weights: number[]; viewport: StageRect; content: ContentRoute; flux: number; dockDissolve: number; dissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFocus: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; organizationExploration: IdentityScore['organizationExploration']; exitOpacity: number; exploreYaw: number; explorePitch: number; exploreZoom: number }
+type OpeningSculpture = { object: Group; bounds: Box3[]; assembly: ReturnType<typeof bindSculptureAssembly> }
+type Score = EducationScore & { openingSculpture?: OpeningSculpture; progress: number; handoff: number; heroScroll: number; opening: number; projectExplosion: number; elapsed: number; wavePhase: number; inkPassage: number; active: boolean; turn: number; pointerX: number; pointerY: number; weights: number[]; viewport: StageRect; content: ContentRoute; flux: number; dockDissolve: number; dissolve: number; particleFrom: number; particleTo: number; particleMix: number; skillFlux: number; skillMix: number; skillFrom: number; skillTo: number; organizationFocus: number; organizationFlux: number; organizationDissolve: number; organizationFrom: number; organizationTo: number; organizationMix: number; organizationExploration: IdentityScore['organizationExploration']; exitOpacity: number; exploreYaw: number; explorePitch: number; exploreZoom: number }
 type OwnedMaterial = { material: Material; opacity: number }
 const framedDocks = ['project', 'experience', 'skills', 'education'] as const
 const canvasResize = { scroll: false, debounce: { scroll: 0, resize: 120 } }
@@ -133,7 +135,8 @@ function useModelAsset(id: ModelId) {
       part.max.multiplyScalar(scale)
       parts.push(part)
     })
-    return { clone, materials, scale, bounds, restingBounds: parts.length ? parts : bounds }
+    const openingBounds = id === 'systems-sculpture' ? openingSilhouetteBounds(clone, scale, bounds) : undefined
+    return { clone, materials, scale, bounds, restingBounds: parts.length ? parts : bounds, openingBounds }
   }, [scene, entry.scale, id])
   useEffect(() => () => normalized.materials.forEach(({ material }) => material.dispose()), [normalized])
   return normalized
@@ -142,7 +145,7 @@ function useModelAsset(id: ModelId) {
 function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, onLoaded }: { id: ModelId; index: number; score: Score; targets: SurfaceTargets; motion: boolean; compact: boolean; projectAnchor: HTMLElement; onLoaded: (id: ModelId) => void }) {
   const entry = modelRegistry[id]
   const normalized = useModelAsset(id)
-  const assembly = useMemo(() => bindSculptureAssembly(normalized.clone), [normalized])
+  const assembly = useMemo(() => id === 'systems-sculpture' ? bindSculptureAssembly(normalized.clone) : null, [id, normalized])
   const projectAssembly = useMemo(() => bindProjectAssembly(normalized.clone), [normalized])
   const chassis = projectAssembly.parts.find(part => part.index === 2)
   const shadow = useRef<ProductShadowMesh>(null)
@@ -170,12 +173,18 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
   }, [projectPicker, projectAnchor, score, camera, gl])
   useEffect(() => {
     // Dust samples describe the complete sculpture, never its opening pose.
-    assembly.update(0, compact)
+    assembly?.reset()
     projectAssembly.update(0, compact)
-    if (group.current) targets.set(index, sampleSurface(group.current, normalized.clone, targets.pointCount))
+    if (group.current) {
+      targets.set(index, sampleSurface(group.current, normalized.clone, targets.pointCount))
+      if (assembly && normalized.openingBounds) score.openingSculpture = { object: group.current, bounds: normalized.openingBounds, assembly }
+    }
     onLoaded(id)
-    return () => { targets.delete(index) }
-  }, [id, index, normalized, assembly, projectAssembly, compact, targets, onLoaded])
+    return () => {
+      targets.delete(index)
+      if (assembly && score.openingSculpture?.assembly === assembly) delete score.openingSculpture
+    }
+  }, [id, index, normalized, assembly, projectAssembly, compact, targets, onLoaded, score])
   useFrame((_, delta) => {
     if (!group.current || !score.active) return
     const film = journeyPose(score.progress, index, compact)
@@ -186,10 +195,9 @@ function ObjectRig({ id, index, score, targets, motion, compact, projectAnchor, 
     const heroPose = motion ? 1 - openingDock(opening) : 0
     const turn = assemblyTurn(id === 'systems-sculpture' ? opening : 0)
     group.current.userData.frameBounds = opening === 0 && (id !== 'project-laptop' || score.projectExplosion < 0.001) ? normalized.restingBounds : undefined
-    group.current.userData.openingFrameBounds = id === 'systems-sculpture' && opening > 0.28 ? normalized.restingBounds : undefined
-    assembly.update(opening, compact, score.viewport.width / score.viewport.height)
+    group.current.userData.openingFrameBounds = assembly && opening > 0 ? normalized.restingBounds : undefined
     projectAssembly.update(score.projectExplosion, compact)
-    if (id === 'systems-sculpture') {
+    if (assembly) {
       gl.domElement.dataset.assemblyPieces = String(assembly.count)
       gl.domElement.dataset.assemblyProgress = (1 - opening).toFixed(3)
       gl.domElement.dataset.openingPhase = opening > 0 ? openingPhase(opening) : 'complete'
@@ -717,6 +725,15 @@ function Director({ anchors, score, model, turn, reset, motion, reduced, running
       canvas.dataset.cameraFinal = lens.position.toArray().map(value => value.toFixed(3)).join(',')
       const zoomOut = Math.min(0, score.exploreZoom) * (1 - score.handoff) * (1 - score.content.amount)
       if (zoomOut < 0) { lens.position.z -= zoomOut; lens.updateMatrixWorld() }
+      const sculpture = score.openingSculpture
+      if (sculpture) {
+        if (score.opening > 0 && shot) {
+          frameOpeningSculpture(lens, rect, shot.establishing, sculpture.object, sculpture.bounds, score.opening)
+          sculpture.assembly.update(score.opening, lens)
+        } else {
+          sculpture.assembly.reset()
+        }
+      }
       const left = rect.left - size.left
       const bottom = size.height - (rect.top - size.top + rect.height)
       gl.setViewport(left, bottom, rect.width, rect.height)
