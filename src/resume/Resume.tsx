@@ -10,7 +10,7 @@ import { ProjectDialog } from './ProjectDialog'
 import { Icon } from '../components/Icon'
 import { useMediaQuery, useDocumentVisible } from '../hooks/usePreferences'
 import { useMotion } from '../hooks/useMotion'
-import { profile } from '../data/profile'
+import { assetUrl, profile } from '../data/profile'
 import { ScrollExperience } from '../components/ScrollExperience'
 import type { ModelId } from '../data/assets'
 import { ModelJourney } from './ModelJourney'
@@ -40,7 +40,7 @@ export default function Resume() {
     <div className="reading-progress" aria-hidden="true" />
     <header className="site-header">
       <div className="container nav-inner">
-        <a href="#" className="wordmark personal-wordmark" aria-label={`${profile.fullName} home`}><span className="wordmark-full-name">Vincent Layzie C.<span>Del Rosario</span></span></a>
+        <a href="#" className="wordmark personal-wordmark" aria-label={`${profile.fullName} home`}><img src={assetUrl('favicon.svg')} width="42" height="42" alt="" /><span className="wordmark-full-name">Vincent Layzie C.<span>Del Rosario</span></span></a>
         <nav className="header-navigation" aria-label="Main navigation">
           <div id="primary-navigation" className={menu ? 'navigation is-open' : 'navigation'}>
             {[['Project', 'project'], ['Experience', 'experience'], ['Skills', 'skills'], ['About', 'about'], ['Recognition', 'credentials']].map(([label, id]) => <a href={`#${id}`} key={id} aria-current={active === id ? 'location' : undefined} onClick={() => setMenu(false)}>{label}</a>)}
@@ -52,7 +52,11 @@ export default function Resume() {
     </header>
     <main id="main">
       <Hero model={model} turnLeft={() => setTurn(value => value - 0.35)} turnRight={() => setTurn(value => value + 0.35)} resetView={() => { setTurn(0); setReset(value => value + 1) }} selectModel={id => { setModel(id); setTurn(0) }} paused={paused || reduced} systemReduced={reduced} toggleMotion={() => setPaused(value => !value)} />
-      <div className="capability-strip"><div className="container"><p>Interfaces. Logic. Data.</p><div><span>Web development</span><span className="strip-join" aria-hidden="true">+</span><span>Systems thinking</span><span className="strip-join" aria-hidden="true">+</span><span>Project coordination</span></div></div></div>
+      <nav className="portfolio-index" aria-label="Portfolio highlights"><div className="container">
+        <a href="#project"><span>Featured project</span><strong>Sta. Lucia LMS</strong><Icon name="arrow" /></a>
+        <a href="#experience"><span>Current role</span><strong>Assistly BPO Corporation</strong><Icon name="arrow" /></a>
+        <a href="#skills"><span>Technical capabilities</span><strong>Explore the toolkit</strong><Icon name="arrow" /></a>
+      </div></nav>
       <ModelJourney paused={paused || reduced} systemReduced={reduced} toggleMotion={() => setPaused(value => !value)} />
       <FeaturedProject openDetails={() => setProjectOpen(true)} />
       <Experience paused={paused || reduced} />

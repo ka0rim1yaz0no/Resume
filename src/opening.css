@@ -26,8 +26,8 @@
   position: absolute;
   inset: 1px;
   clip-path: inherit;
-  background: linear-gradient(#ecdcff13 1px, transparent 1px) center / 48px 48px,
-    linear-gradient(90deg, #ecdcff13 1px, transparent 1px) center / 48px 48px,
+  background: linear-gradient(#e9f1dc12 1px, transparent 1px) center / 48px 48px,
+    linear-gradient(90deg, #e9f1dc12 1px, transparent 1px) center / 48px 48px,
     var(--industrial-stage);
 }
 .opening-stage::after {
@@ -39,11 +39,11 @@
 }
 .opening-guides { position: absolute; inset: 0; opacity: 0.15; }
 .opening-guides i { position: absolute; }
-.opening-guides i::before { content: ''; position: absolute; top: -2px; left: -2px; width: 5px; height: 5px; background: #eadcff; }
-.opening-guides i:nth-child(-n+2) { top: 50%; width: 39%; height: 1px; background: linear-gradient(90deg, #eadcff, #eadcff0a); }
+.opening-guides i::before { content: ''; position: absolute; top: -2px; left: -2px; width: 5px; height: 5px; background: #cbfd03; }
+.opening-guides i:nth-child(-n+2) { top: 50%; width: 39%; height: 1px; background: linear-gradient(90deg, #cbfd03, #cbfd030a); }
 .opening-guides i:nth-child(1) { left: 4%; }
 .opening-guides i:nth-child(2) { right: 4%; rotate: 180deg; }
-.opening-guides i:nth-child(n+3) { left: 50%; width: 1px; height: 36%; background: linear-gradient(#eadcff, #eadcff0a); }
+.opening-guides i:nth-child(n+3) { left: 50%; width: 1px; height: 36%; background: linear-gradient(#cbfd03, #cbfd030a); }
 .opening-guides i:nth-child(3) { top: 7%; }
 .opening-guides i:nth-child(4) { bottom: 7%; rotate: 180deg; }
 .opening-target, .opening-impact {
@@ -52,7 +52,7 @@
   width: min(80%, 488px);
   height: min(70%, 400px);
   translate: -50% -50%;
-  color: #f2e4ff7a;
+  color: #f0f4e27a;
 }
 .opening-impact { color: var(--accent-fill); opacity: 0; }
 .opening-deck {

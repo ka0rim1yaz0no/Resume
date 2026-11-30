@@ -66,7 +66,7 @@ export function buildSkillEmblem(data: SVGResult, accent: string): EmblemPart[] 
   return parts
 }
 
-/** A continuous rounded plum body for the raised studio emblems. */
+/** A continuous rounded graphite body for the raised studio emblems. */
 export function createSkillBody() {
   const half = 1.58, radius = 0.4, edge = half - radius
   const shape = new Shape()

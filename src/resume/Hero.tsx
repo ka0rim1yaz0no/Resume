@@ -11,10 +11,9 @@ export function Hero({ model, selectModel, turnLeft, turnRight, resetView, pause
   const exploration = useModelExploration(model, resetView)
   return <section className="hero resume-hero container" aria-labelledby="hero-title">
     <div className="hero-copy">
-      <div className="hero-enter hero-kicker"><span className="status-dot" />Web development & systems thinking<span className="hero-location">Philippines</span></div>
-      <h1 id="hero-title" className="hero-enter" aria-label={profile.fullName}>Vincent <br />Layzie C. <br />Del Rosario</h1>
-      <p className="hero-enter specialty-line">{profile.specialty}</p>
-      <div className="hero-enter hero-systems" aria-label="Interfaces, logic, and data"><span>Interfaces</span><i aria-hidden="true" /><span>Logic</span><i aria-hidden="true" /><span>Data</span></div>
+      <p className="hero-enter hero-kicker"><span>Website developer</span><span className="hero-location">{profile.location}</span></p>
+      <h1 id="hero-title" className="hero-enter" aria-label={profile.fullName}><span className="given-names"><span>Vincent</span>{' '}<span>Layzie C.</span></span>{' '}<span className="family-name">Del Rosario</span></h1>
+      <p className="hero-enter specialty-line">I build web interfaces and the APIs and databases that power them.</p>
       <div className="hero-enter hero-actions">
         <a className="button button-primary" href="#project">View my project <Icon name="arrow" /></a>
         <a className="text-link" href="#contact">Get in touch <Icon name="down" /></a>
@@ -26,8 +25,8 @@ export function Hero({ model, selectModel, turnLeft, turnRight, resetView, pause
     </div>
     <div className="hero-art" data-object={model}>
       <div className="art-coordinate art-coordinate-top">
-        <span className="hero-window-title"><span className="stage-window-lights" aria-hidden="true" />{['Systems sculpture', 'Project laptop', 'Workflow board'][objectIndex]}</span>
-        <span>Drag to explore</span>
+        <span className="hero-window-title"><span className="object-count" aria-hidden="true">0{objectIndex + 1} / 0{modelIds.length}</span>{['Systems sculpture', 'Project laptop', 'Workflow board'][objectIndex]}</span>
+        <span><span className="viewer-live-hint">Drag to explore</span><span className="viewer-static-hint">Model preview</span></span>
       </div>
       <div className="hero-model-window">
         <SceneEnvironments />

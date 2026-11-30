@@ -45,7 +45,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #d4b8f362;
+  border-bottom: 1px solid #e0e8cd52;
   font-size: 13px;
   font-weight: 650;
   line-height: 1.45;
@@ -88,7 +88,7 @@
   color: var(--stage-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid #d4b8f362;
+  border-top: 1px solid #e0e8cd52;
 }
 .recognition-years > span {
   padding-top: 10px;

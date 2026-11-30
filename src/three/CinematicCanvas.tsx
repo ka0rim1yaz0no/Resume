@@ -340,7 +340,7 @@ function Ensemble({ score, model, motion, compact, mobile, warm, identities, tec
     scene.matrixWorldAutoUpdate = false
     scene.environment = environment; scene.environmentIntensity = studioLighting.environment
     gl.domElement.dataset.assetProfile = 'optimized'
-    gl.domElement.dataset.studioFinish = 'satin-amethyst-silver'
+    gl.domElement.dataset.studioFinish = 'satin-copper-ceramic'
     return () => { scene.environment = null; scene.matrixWorldAutoUpdate = automaticWorldUpdates }
   }, [scene, environment, mobile, gl])
   useEffect(() => {

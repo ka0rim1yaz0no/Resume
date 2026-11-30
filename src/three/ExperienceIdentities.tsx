@@ -66,7 +66,7 @@ function Identity({ index, score, targets, motion, compact }: { index: number; s
       <mesh geometry={geometry.panels}><meshStandardMaterial {...finish} color="#6095b7" /></mesh>
     </>}
     {'ring' in geometry && <>
-      <mesh geometry={geometry.ring}><meshStandardMaterial attach="material-0" {...finish} color={studioPalette.amethyst} /><meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
+      <mesh geometry={geometry.ring}><meshStandardMaterial attach="material-0" {...finish} color={studioPalette.alloy} /><meshStandardMaterial attach="material-1" {...finish} {...studioEdgeFinish} color={studioPalette.edge} /></mesh>
       <mesh geometry={geometry.body}><meshStandardMaterial {...finish} color={studioPalette.body} /></mesh>
       <Suspense fallback={null}><SyntaxFace geometry={geometry.face} /></Suspense>
     </>}

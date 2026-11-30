@@ -12,13 +12,12 @@ export function Capabilities() {
   const category = skillGroups.find(group => group.skills.includes(selected))!.label
   const visual = technologyVisuals[selected]
   return <section id="skills" className="section capabilities-section" aria-labelledby="skills-title" style={{ '--asset-accent': visual.accent } as CSSProperties}><div className="container">
-    <div className="section-heading" data-reveal><div><p className="section-label">Technical capabilities</p><h2 id="skills-title">A connected<br />toolkit.</h2></div><p className="section-intro">Interfaces, application logic, and the tools behind the work. Select a skill to explore its 3D identity.</p></div>
+    <div className="section-heading" data-reveal><div><p className="section-label">Technical capabilities</p><h2 id="skills-title">The toolkit.</h2></div><p className="section-intro">Select a skill to explore the tools I use for interfaces, application logic, hosting, and collaboration.</p></div>
     <div className="skills-layout">
       <div className="skill-preview content-stage">
         <div className="stage-index" aria-hidden="true"><span>Tool in focus</span><span>{String(toolkit.indexOf(selected) + 1).padStart(2, '0')} / {toolkit.length}</span></div>
         <SceneWindow id="react-js" chapter="skills" technology={selected} className="section-scene" />
         <div className="skill-selection" role="status" aria-live="polite"><span>{category}</span><strong>{selected}</strong><p>{visual.description}</p></div>
-        <span className="skill-preview-note">Select a skill to change the object.</span>
       </div>
       <div className="skill-groups" data-reveal>{skillGroups.map((group, index) => <div className="skill-group" key={group.label}>
         <h3>{group.label}<span className="skill-group-count" aria-hidden="true">{String(group.skills.length).padStart(2, '0')}</span></h3>

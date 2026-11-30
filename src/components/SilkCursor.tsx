@@ -199,9 +199,9 @@ export function SilkCursor({ disabled }: { disabled: boolean }) {
   return enabled ? <>
     <div ref={ref} className="silk-cursor" aria-hidden="true">
       <svg ref={trailRef} className="silk-cursor-trail" width={trailSize} height={trailSize} viewBox={`${-trailRadius} ${-trailRadius} ${trailSize} ${trailSize}`} focusable="false">
-        <path ref={glowRef} fill="none" stroke="#df9aff" strokeWidth="9" strokeOpacity=".24" strokeLinecap="round" />
-        <path ref={ribbonRef} fill="#bd78f4" stroke="#1b0a2a" strokeOpacity=".94" strokeWidth="3.1" strokeLinejoin="round" />
-        <path ref={glintRef} fill="none" stroke="#fff1ff" strokeWidth="1.75" strokeLinecap="round" pathLength="1" strokeDasharray=".84 1" />
+        <path ref={glowRef} fill="none" stroke="var(--lime)" strokeWidth="9" strokeOpacity=".24" strokeLinecap="round" />
+        <path ref={ribbonRef} fill="var(--lime)" stroke="var(--graphite)" strokeOpacity=".94" strokeWidth="3.1" strokeLinejoin="round" />
+        <path ref={glintRef} fill="none" stroke="var(--white)" strokeWidth="1.75" strokeLinecap="round" pathLength="1" strokeDasharray=".84 1" />
       </svg>
       <span ref={pulseRef} className="silk-cursor-pulse" />
     </div>

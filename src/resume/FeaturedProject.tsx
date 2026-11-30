@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useGSAP } from '@gsap/react'
-import gsap from 'gsap'
 import { project } from '../data/profile'
 import { projectLayers } from '../data/projectLayers'
 import { Icon } from '../components/Icon'
@@ -25,9 +23,6 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
     return () => { element.removeEventListener(projectPickSelected, selectPart); tap.cancel() }
   }, [expanded, tap])
   useEffect(() => { window.dispatchEvent(new Event('model-explore')) }, [expanded, selected])
-  useGSAP(() => {
-    if (expanded && !root.current?.closest('.motion-paused') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.fromTo('.project-layer-details', { y: 6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out' })
-  }, { scope: root, dependencies: [expanded], revertOnUpdate: true })
   const close = () => { setExpanded(false); toggle.current?.focus({ preventScroll: true }) }
   const toggleModel = () => {
     setExpanded(value => !value)
@@ -37,7 +32,7 @@ export function FeaturedProject({ openDetails }: { openDetails: () => void }) {
     scrollToChapter(Math.max(0, scrollY + card.getBoundingClientRect().top - header - 20), paused)
   }
   return <section ref={root} id="project" className="section work-section" aria-labelledby="project-title"><div className="container">
-    <div className="section-heading" data-reveal><div><p className="section-label">Featured project</p><h2 id="project-title">A learning platform.<br />A connected foundation.</h2></div><p className="section-intro">Backend logic, structured data, and collaboration across the application.</p></div>
+    <div className="section-heading" data-reveal><div><p className="section-label">Featured project</p><h2 id="project-title">Inside the Sta. Lucia LMS.</h2></div><p className="section-intro">Explore the API, backend, and database behind a learning platform for course materials, assignments, and grades.</p></div>
     <article className="resume-project">
       <div className="resume-project-art architecture-project content-stage" data-project-exploded={expanded ? '1' : '0'} data-project-selected={selected}>
         <span className="work-label">{project.label} · 2025</span>

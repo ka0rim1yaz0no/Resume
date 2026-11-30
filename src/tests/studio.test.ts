@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Box3, BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
-import { cloneStudioMaterial, studioEnamelColor } from '../three/studioMaterials'
+import { cloneStudioMaterial, studioEnamelColor, studioPalette } from '../three/studioMaterials'
 import { sampleSurface } from '../three/surfaceCloud'
 import { dockVisibility } from '../three/contentChoreography'
 
@@ -25,28 +25,27 @@ describe('Consistent studio and surface dissolve', () => {
     expect(source.roughness).toBe(0.2)
     owned.dispose(); source.dispose(); colour.dispose(); packed.dispose()
   })
-  it('gives laptop hardware a silver-violet finish without changing display pixels or cached source', () => {
+  it('gives the laptop brushed aluminum and ceramic edges while retaining its display and cached source', () => {
     const hardware = new MeshStandardMaterial({ color: '#3a5945', name: 'Satin aluminum' })
     const display = new MeshStandardMaterial({ color: '#ddffee', name: 'Display pixels', map: new Texture() })
     const body = cloneStudioMaterial(hardware, 'project-laptop') as MeshStandardMaterial
     const edgeSource = new MeshStandardMaterial({ name: 'Machined edges' })
     const edge = cloneStudioMaterial(edgeSource, 'project-laptop') as MeshStandardMaterial
     const screen = cloneStudioMaterial(display, 'project-laptop') as MeshStandardMaterial
-    expect(body.color.b).toBeGreaterThan(body.color.r)
-    expect(body.color.r).toBeGreaterThan(body.color.g)
-    expect(edge.color.b).toBeGreaterThan(edge.color.r)
-    expect(edge.color.r).toBeGreaterThan(edge.color.g)
+    expect(body.color).toEqual(new Color('#c7c3ba'))
+    expect(edge.color).toEqual(new Color(studioPalette.edge))
+    expect(edge.color.r).toBeGreaterThan(body.color.r)
     expect(hardware.color).toEqual(new Color('#3a5945'))
     expect(screen.color).toEqual(display.color)
     expect(screen.map).toBe(display.map)
     body.dispose(); screen.dispose(); edge.dispose(); edgeSource.dispose(); hardware.dispose(); display.map?.dispose(); display.dispose()
   })
-  it('keeps relief and lettering luminance when skill colours become amethyst', () => {
+  it('keeps relief and lettering luminance across the warm enamel finish', () => {
     const luminance = (c: Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
     for (const hex of ['#86bfc5', '#e9dc75', '#c7d6ca', '#262626']) {
       const source = new Color(hex), before = source.clone(), result = studioEnamelColor(source)
-      expect(result.b).toBeGreaterThan(result.r)
       expect(result.r).toBeGreaterThan(result.g)
+      expect(result.g).toBeGreaterThan(result.b)
       expect(luminance(result)).toBeCloseTo(luminance(source), 6)
       expect(source).toEqual(before)
     }
